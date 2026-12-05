@@ -1,0 +1,9 @@
+# Changelog
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/spec/v2.0.0.html). Cada versión se publica con un tag `vX.Y.Z` en `main`, y los repos llaman a los workflows por el SHA de ese tag.
+
+## [Sin publicar]
+
+### Agregado
+
+- 03/12/2026: `terraform-validate` (jobs `terraform`, `tflint` y `trivy`), `workflows-lint` (actionlint y zizmor sobre este repo) y la configuración común de Renovate en `renovate/default.json` (T13).

@@ -1,0 +1,56 @@
+# -----------------------------------------------------------------------------
+# Resumen:     revisa los workflows de este mismo repo.
+# Propósito:   que un workflow central con un error de sintaxis o un problema de
+#              seguridad no llegue a los repos que lo llaman.
+# Cómo encaja: corre en cada PR de lab-cfgserver-workflows. No lo llama nadie más.
+# Referencias: std-github-actions R03, R10, tabla 4.3 y sección 6.
+# -----------------------------------------------------------------------------
+name: workflows-lint
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+concurrency:
+  group: workflows-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+# Herramientas fijadas por versión y digest (R03). Renovate las actualiza por PR.
+env:
+  ACTIONLINT_IMAGE: "rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667"
+  ZIZMOR_IMAGE: "ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516"
+
+jobs:
+  actionlint:
+    name: Sintaxis de los workflows (actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ejecutar actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo "$ACTIONLINT_IMAGE" -color
+
+  zizmor:
+    name: Seguridad de los workflows (zizmor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Sin token: solo las auditorías locales. Falla con hallazgos de severidad alta.
+      - name: Ejecutar zizmor
+        run: docker run --rm -v "$PWD:/repo" -w /repo "$ZIZMOR_IMAGE" --offline --min-severity high .github/workflows
