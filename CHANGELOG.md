@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [1.0.0] - 05/12/2026
+
 ### Agregado
 
 - 03/12/2026: `terraform-validate` (jobs `terraform`, `tflint` y `trivy`), `workflows-lint` (actionlint y zizmor sobre este repo) y la configuración común de Renovate en `renovate/default.json` (T13).
