@@ -1,0 +1,77 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Configuración común de Renovate del laboratorio cfgserver (std-github-actions R17). Cada repo la extiende desde su renovate.json.",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits"
+  ],
+  "timezone": "America/Lima",
+  "baseBranchPatterns": [
+    "develop"
+  ],
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5,
+  "labels": [
+    "dependencies"
+  ],
+  "packageRules": [
+    {
+      "description": "Menores y parches: un solo PR semanal (R17).",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "actualizaciones menores",
+      "schedule": [
+        "before 9am on monday"
+      ]
+    },
+    {
+      "description": "Mayores: un PR por dependencia, sin agrupar (R17).",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": null
+    },
+    {
+      "description": "Provider de AWS: el lock file de todas las capas en un solo PR.",
+      "matchManagers": [
+        "terraform"
+      ],
+      "matchPackageNames": [
+        "hashicorp/aws"
+      ],
+      "groupName": "provider aws"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Imágenes de herramientas fijadas como imagen:versión@digest en workflows y scripts (R03).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/.+\\.ya?ml$/",
+        "/(^|/)scripts/.+\\.ps1$/"
+      ],
+      "matchStrings": [
+        "[\"'](?<depName>[a-z0-9][a-z0-9./_-]+):(?<currentValue>[^@\"'\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})[\"']"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Plugins de tflint en .tflint.hcl.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.tflint\\.hcl$/"
+      ],
+      "matchStrings": [
+        "version\\s*=\\s*\"(?<currentValue>[^\"]+)\"\\s*\\n\\s*source\\s*=\\s*\"github.com/(?<depName>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ]
+}

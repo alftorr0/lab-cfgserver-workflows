@@ -1,0 +1,4 @@
+# Repo sin código ni secretos: solo se ignoran archivos de editor y temporales.
+.vscode/
+.idea/
+*.log

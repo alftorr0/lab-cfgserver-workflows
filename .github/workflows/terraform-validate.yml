@@ -1,0 +1,100 @@
+# -----------------------------------------------------------------------------
+# Resumen:     validación de Terraform sin credenciales de AWS.
+# Propósito:   que ningún cambio de infraestructura llegue a develop o main con
+#              errores de formato, de sintaxis, malas prácticas del provider o
+#              hallazgos de seguridad CRITICAL. No toca AWS.
+# Cómo encaja: lo llama el workflow corto de lab-cfgserver-infra en cada PR. Es la
+#              misma validación que scripts/validar.ps1 en tu máquina.
+# Referencias: std-github-actions R03, R09, R10 y tabla 4.3; std-terraform-structure 6.
+# -----------------------------------------------------------------------------
+name: terraform-validate
+
+on:
+  workflow_call:
+    inputs:
+      directories:
+        description: "Capas y módulos a validar, separados por espacios (ej. '01-platform modules/ecs-service')."
+        type: string
+        required: true
+      tflint-config:
+        description: "Ruta del archivo de configuración de tflint, relativa a la raíz del repo."
+        type: string
+        default: ".tflint.hcl"
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+# Herramientas fijadas por versión y digest (R03). Renovate las actualiza por PR.
+env:
+  TERRAFORM_IMAGE: "hashicorp/terraform:1.14.2@sha256:eee2f7d5725bfcfd734dfc9fe5a3df4b58b00eb8cc874993458108d8943265cf"
+  TFLINT_IMAGE: "ghcr.io/terraform-linters/tflint:v0.66.0@sha256:65b9944a9274c4989492c1d79998c2801664bf8a55fddb4bd3a9e6d73a006ddc"
+  TRIVY_IMAGE: "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+
+# Tres jobs, una herramienta cada uno, en paralelo (R10).
+jobs:
+  terraform:
+    name: Formato y sintaxis (terraform)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Revisar formato (fmt -check)
+        run: docker run --rm -v "$PWD:/data" -w /data "$TERRAFORM_IMAGE" fmt -check -recursive
+
+      # Sin backend: no lee el estado ni necesita credenciales de AWS.
+      - name: Validar cada capa y módulo (init -backend=false y validate)
+        env:
+          DIRECTORIES: ${{ inputs.directories }}
+        run: |
+          for dir in $DIRECTORIES; do
+            echo "::group::$dir"
+            docker run --rm -v "$PWD:/data" -w "/data/$dir" "$TERRAFORM_IMAGE" init -backend=false -input=false
+            docker run --rm -v "$PWD:/data" -w "/data/$dir" "$TERRAFORM_IMAGE" validate
+            echo "::endgroup::"
+          done
+
+  tflint:
+    name: Buenas prácticas del provider (tflint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # tflint --init descarga el plugin de AWS fijado en el archivo de configuración.
+      - name: Ejecutar tflint
+        env:
+          TFLINT_CONFIG: ${{ inputs.tflint-config }}
+        run: |
+          docker run --rm -v "$PWD:/data" -w /data -e TFLINT_CONFIG --entrypoint sh "$TFLINT_IMAGE" \
+            -c 'tflint --init --config "/data/$TFLINT_CONFIG" && tflint --recursive --config "/data/$TFLINT_CONFIG"'
+
+  trivy:
+    name: Seguridad de la configuración (trivy config)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Falla con CRITICAL (S04).
+      - name: Buscar hallazgos CRITICAL
+        run: docker run --rm -v "$PWD:/data" "$TRIVY_IMAGE" config --exit-code 1 --severity CRITICAL /data
+
+      # HIGH se muestra como advertencia: no bloquea el PR.
+      - name: Mostrar hallazgos HIGH
+        run: docker run --rm -v "$PWD:/data" "$TRIVY_IMAGE" config --severity HIGH /data
