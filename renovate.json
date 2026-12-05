@@ -1,0 +1,6 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>alftorr0/lab-cfgserver-workflows//renovate/default"
+  ]
+}
