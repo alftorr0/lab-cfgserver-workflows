@@ -4,6 +4,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [1.5.0] - 05/12/2026
+
+### Agregado
+
+- 05/12/2026: `image-promote`. Al publicar el tag `vX.Y.Z` en el merge de develop a main, agrega ese tag a la imagen que `image-build` dejó con el SHA corto del último commit de develop, copiando el manifiesto: mismo digest, sin reconstruir. Sin `promote-role` (antes de H1) solo informa (T13).
+
 ## [1.4.0] - 05/12/2026
 
 ### Agregado
