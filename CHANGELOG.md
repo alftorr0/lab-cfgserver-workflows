@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Agregado
+
+- 06/12/2026: `java-ci` pasa `JAVADOC_STRICT=true` al build en los PR hacia `main`, para que doclint haga fallar el CI con Javadoc mal formado; en los demás casos solo advierte (std-code-documentation R07b). Un Dockerfile que no declara ese `ARG` lo ignora.
+
 ## [1.7.0] - 06/12/2026
 
 ### Corregido

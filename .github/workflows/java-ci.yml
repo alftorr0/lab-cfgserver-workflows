@@ -47,12 +47,17 @@ jobs:
 
       # La plataforma va en el comando, no en el FROM (std-container-images R14).
       # Las etiquetas OCI llevan el commit y la fecha (R13).
+      # JAVADOC_STRICT es true solo en los PR hacia main: ahí un problema de
+      # Javadoc detiene el build; en los demás casos doclint solo advierte
+      # (std-code-documentation R07b). Un Dockerfile sin ese ARG lo ignora.
       - name: Compilar, probar y construir la imagen
         env:
           SERVICE: ${{ inputs.service-name }}
+          JAVADOC_STRICT: ${{ github.base_ref == 'main' }}
         run: |
           docker build --platform=linux/amd64 \
             --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "JAVADOC_STRICT=$JAVADOC_STRICT" \
             --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -t "$SERVICE:ci" .
           docker save "$SERVICE:ci" | gzip > image.tar.gz
