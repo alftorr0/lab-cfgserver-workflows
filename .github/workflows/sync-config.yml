@@ -30,6 +30,13 @@ on:
         description: "Environment del repo llamador con SYNC_APP_CLIENT_ID y SYNC_APP_PRIVATE_KEY."
         type: string
         default: sync
+    # El llamador debe pasar la llave por nombre, aunque solo exista en el
+    # environment: GitHub entrega el valor del environment porque este job lo
+    # declara. Sin pasarla, llega vacía. Sin secrets: inherit (R08).
+    secrets:
+      SYNC_APP_PRIVATE_KEY:
+        description: "Llave privada de la GitHub App lab-cfgserver-sync."
+        required: true
     outputs:
       pull-request:
         description: "URL del PR 2. Vacío si config/ ya estaba igual."
