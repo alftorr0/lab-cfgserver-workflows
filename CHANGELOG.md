@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Agregado
+
+- 05/12/2026: `sync-config`. Copia `config/` del servicio a su carpeta en el repo de propiedades (copia exacta, con borrados), crea la rama `sync/<servicio>-<sha>` y abre el PR 2 hacia `main`, con un token temporal de la GitHub App `lab-cfgserver-sync` limitado a ese repo. Sin cambios, no abre PR (T13).
+
 ## [1.5.0] - 05/12/2026
 
 ### Agregado
