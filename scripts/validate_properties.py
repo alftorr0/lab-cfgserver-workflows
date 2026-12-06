@@ -24,14 +24,16 @@ import yaml
 # Archivos de la raíz que no son configuración (R05). .github/ se acepta entero.
 ROOT_DOCS = {"README.md", "CHANGELOG.md", ".gitignore", "renovate.json"}
 KEY_SEGMENT = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-# Claves que fija la plataforma y nunca el repo de propiedades (R04, R12).
+# Claves que fija la plataforma y nunca el repo de propiedades (R04, R12). De aws.
+# solo la región: los reintentos, timeouts y el endpoint del perfil local sí son
+# del repo (G-06, G-07, G-10 de la matriz).
 PLATFORM_PREFIXES = (
     "spring.config.",
     "spring.profiles.",
     "spring.cloud.config.",
     "spring.cloud.aws.",
     "spring.application.name",
-    "aws.",
+    "aws.region",
 )
 # R07: la sobrescritura se declara en un comentario en las líneas de arriba.
 OVERRIDE_MARK = "sobrescribe"
