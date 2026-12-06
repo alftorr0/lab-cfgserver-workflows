@@ -1,0 +1,25 @@
+# -----------------------------------------------------------------------------
+# Resumen:     reglas de yamllint para los repos de propiedades.
+# Propósito:   que un YAML mal escrito falle en el PR y no al arrancar un servicio.
+# Cómo encaja: lo usa el job "Sintaxis" de properties-validate.yml.
+# Referencias: std-config-externalization R09, R12 y R16.
+# -----------------------------------------------------------------------------
+extends: default
+
+rules:
+  # R09: dos espacios.
+  indentation:
+    spaces: 2
+    indent-sequences: consistent
+  # Una clave repetida hace que Spring tome solo la última, sin aviso.
+  key-duplicates: enable
+  # R12: sin documentos múltiples. El '---' inicial tampoco hace falta.
+  document-start: disable
+  # Los comentarios de negocio (R11) pueden ser largos.
+  line-length:
+    max: 140
+  comments:
+    min-spaces-from-content: 1
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false

@@ -1,0 +1,9 @@
+# Configuración de actionlint para este repo.
+# job.workflow_repository y job.workflow_sha están documentados por GitHub
+# (contexto job, workflows reutilizables), pero actionlint 1.7.12 aún no los
+# conoce. TODO(alfonso): quitar este ignore cuando Renovate traiga una versión
+# de actionlint que los reconozca.
+paths:
+  .github/workflows/properties-validate.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined in object type'
