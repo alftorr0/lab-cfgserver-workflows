@@ -1,0 +1,208 @@
+# -----------------------------------------------------------------------------
+# Resumen:     despliegue de una capa de Terraform con aprobación humana.
+# Propósito:   que la infraestructura cambie desde el pipeline y no desde una
+#              laptop, y que se aplique exactamente el plan que una persona
+#              revisó y aprobó. En 03-data, carga además los datos de ejemplo.
+# Cómo encaja: lo llama el deploy.yml de lab-cfgserver-infra, una vez por capa y
+#              escenario. Usa tres roles de OIDC creados por 01-platform: plan
+#              (solo lectura), apply (escritura, solo desde el environment) y
+#              seed (solo datos de ejemplo).
+# Referencias: std-github-actions R04, R05, R10, R12, R15 y R18;
+#              bitácora ADR-001 y ADR-005.
+# -----------------------------------------------------------------------------
+name: terraform-deploy
+
+on:
+  workflow_call:
+    inputs:
+      layer:
+        description: "Capa a desplegar (02-config-server, 03-data o 04-services)."
+        type: string
+        required: true
+      scenario:
+        description: "Escenario: pub o priv. Arma la llave del estado y elige el tfvars."
+        type: string
+        required: true
+      environment:
+        description: "Environment de GitHub con revisores obligatorios. Debe coincidir con la trust policy del rol de apply."
+        type: string
+        default: "dev"
+      aws-region:
+        description: "Región de AWS."
+        type: string
+        default: "us-east-1"
+      plan-role:
+        description: "ARN del rol de solo lectura para el plan (ghtfplan)."
+        type: string
+        required: true
+      apply-role:
+        description: "ARN del rol de escritura para el apply (ghtfapply)."
+        type: string
+        required: true
+      seed:
+        description: "Carga de datos de ejemplo: none, after-apply (solo si hubo apply) o always."
+        type: string
+        default: "none"
+      seed-role:
+        description: "ARN del rol que carga los datos de ejemplo (ghseed). Obligatorio si seed no es none."
+        type: string
+        default: ""
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+# Herramientas fijadas por versión y digest (R03). Renovate las actualiza por PR.
+env:
+  TERRAFORM_IMAGE: "hashicorp/terraform:1.14.2@sha256:eee2f7d5725bfcfd734dfc9fe5a3df4b58b00eb8cc874993458108d8943265cf"
+
+jobs:
+  # Calcula el plan con el rol de solo lectura y lo guarda para el apply.
+  plan:
+    name: Plan (${{ inputs.layer }}, ${{ inputs.scenario }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      has-changes: ${{ steps.plan.outputs.has-changes }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Obtener credenciales temporales de solo lectura (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ inputs.plan-role }}
+          aws-region: ${{ inputs.aws-region }}
+
+      # La llave del estado se arma igual que en scripts/plan.ps1: capa/escenario.
+      - name: Inicializar el backend
+        env:
+          LAYER: ${{ inputs.layer }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          docker run --rm -v "$PWD:/data" -w "/data/$LAYER" \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+            "$TERRAFORM_IMAGE" init -input=false \
+            -backend-config=../environments/lab.tfbackend \
+            "-backend-config=key=$LAYER/$SCENARIO/terraform.tfstate"
+
+      # -detailed-exitcode: 0 sin cambios, 2 con cambios, 1 error.
+      - name: Calcular el plan
+        id: plan
+        env:
+          LAYER: ${{ inputs.layer }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/data" -w "/data/$LAYER" \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+            "$TERRAFORM_IMAGE" plan -input=false -detailed-exitcode -out=plan.tfplan \
+            -var-file=../environments/lab.tfvars "-var-file=../environments/$SCENARIO.tfvars"
+          code=$?
+          set -e
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          if [ "$code" -eq 2 ]; then echo "has-changes=true" >> "$GITHUB_OUTPUT"; else echo "has-changes=false" >> "$GITHUB_OUTPUT"; fi
+
+      # El resumen queda en la ejecución para que quien aprueba lo lea antes.
+      - name: Publicar el resumen del plan
+        env:
+          LAYER: ${{ inputs.layer }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          {
+            echo "## Plan de $LAYER ($SCENARIO)"
+            echo '```'
+            docker run --rm -v "$PWD:/data" -w "/data/$LAYER" "$TERRAFORM_IMAGE" show -no-color plan.tfplan \
+              | grep -E '^\s+# |^Plan:|^No changes' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Artefacto efímero: solo pasa el plan al job apply (R18).
+      - name: Guardar el plan para el apply
+        if: steps.plan.outputs.has-changes == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-${{ inputs.layer }}-${{ inputs.scenario }}
+          path: ${{ inputs.layer }}/plan.tfplan
+          retention-days: 1
+          if-no-files-found: error
+
+  # Se detiene en el environment hasta tu aprobación y aplica ese mismo plan.
+  apply:
+    name: Apply (${{ inputs.layer }}, ${{ inputs.scenario }})
+    needs: plan
+    if: needs.plan.outputs.has-changes == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Descargar el plan aprobado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan-${{ inputs.layer }}-${{ inputs.scenario }}
+          path: ${{ inputs.layer }}
+
+      - name: Obtener credenciales temporales de escritura (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ inputs.apply-role }}
+          aws-region: ${{ inputs.aws-region }}
+
+      # Sin recalcular: si el estado cambió desde el plan, Terraform rechaza el archivo.
+      - name: Aplicar el plan
+        env:
+          LAYER: ${{ inputs.layer }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          docker run --rm -v "$PWD:/data" -w "/data/$LAYER" \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+            "$TERRAFORM_IMAGE" init -input=false \
+            -backend-config=../environments/lab.tfbackend \
+            "-backend-config=key=$LAYER/$SCENARIO/terraform.tfstate"
+          docker run --rm -v "$PWD:/data" -w "/data/$LAYER" \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+            "$TERRAFORM_IMAGE" apply -input=false plan.tfplan
+
+  # Rol propio: el que cambia infraestructura no escribe datos (R15).
+  seed:
+    name: Datos de ejemplo (${{ inputs.scenario }})
+    needs: [plan, apply]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (inputs.seed == 'always' || (inputs.seed == 'after-apply' && needs.apply.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Obtener credenciales temporales de carga de datos (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ inputs.seed-role }}
+          aws-region: ${{ inputs.aws-region }}
+
+      # pwsh y la CLI de AWS vienen en la imagen del runner.
+      - name: Cargar los datos de ejemplo
+        shell: pwsh
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: ./scripts/sembrar-datos.ps1 -Scenario $env:SCENARIO
