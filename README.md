@@ -13,11 +13,15 @@ Es público porque `lab-cfgserver-infra` es público, y GitHub no deja que un re
 | Ruta | Qué es |
 |---|---|
 | `.github/workflows/terraform-validate.yml` | Reutilizable. Valida Terraform sin AWS: `fmt` y `validate`, `tflint` y `trivy config`, un job por herramienta |
+| `.github/workflows/properties-validate.yml` | Reutilizable. Valida cada PR a un repo de propiedades: sintaxis, estructura y claves, secretos y origen, un job por verificación |
+| `scripts/validate_properties.py` | Lo usa `properties-validate`: revisa la estructura del repo de propiedades, la forma de las claves y que las carpetas de servicio solo cambien desde `sync/*` |
+| `config/yamllint.yml` | Reglas de yamllint para los repos de propiedades |
+| `.github/actionlint.yaml` | Ignora en actionlint `job.workflow_repository` y `job.workflow_sha`, que la versión 1.7.12 aún no conoce |
 | `.github/workflows/workflows-lint.yml` | Propio de este repo. Revisa estos workflows con `actionlint` y `zizmor` en cada PR |
 | `renovate/default.json` | Configuración común de Renovate que extienden los demás repos |
 | `renovate.json` | Renovate de este mismo repo |
 
-Pendientes de T13 y siguientes: `java-ci`, `image-build`, `image-promote`, `secret-scan`, `vuln-scan`, `sync-config`, `terraform-deploy` y `properties-validate`.
+Pendientes de T13 y siguientes: `java-ci`, `image-build`, `image-promote`, `secret-scan`, `vuln-scan`, `sync-config`, y `terraform-deploy`.
 
 ## Cómo se construye y se prueba
 
@@ -34,8 +38,10 @@ docker run --rm -v "${PWD}:/repo" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1 --of
 |---|---|---|
 | `terraform-validate` | `directories` | Capas y módulos a validar, separados por espacios |
 | `terraform-validate` | `tflint-config` | Ruta del `.tflint.hcl`; por defecto en la raíz |
+| `properties-validate` | `services` | Carpetas de servicio permitidas, separadas por espacios |
+| `properties-validate` | `profiles` | Perfiles con archivo propio; por defecto `dev prd local` |
 
-Las herramientas corren desde su imagen oficial fijada por versión y digest (R03). Las acciones van fijadas por SHA (R02).
+Las herramientas corren desde su imagen oficial fijada por versión y digest (R03). yamllint y PyYAML no tienen imagen oficial: van por versión exacta desde PyPI, excepción de `std-config-externalization` R16. Las acciones van fijadas por SHA (R02).
 
 ## Cómo se despliega
 

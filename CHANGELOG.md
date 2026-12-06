@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Agregado
+
+- 05/12/2026: `properties-validate` con cuatro jobs: sintaxis (yamllint), estructura y claves (`scripts/validate_properties.py`), secretos (gitleaks y `{cipher}`) y origen de los cambios en carpetas de servicio (solo desde `sync/*`). Configuración de yamllint en `config/yamllint.yml` (T13).
+
 ## [1.0.0] - 05/12/2026
 
 ### Agregado

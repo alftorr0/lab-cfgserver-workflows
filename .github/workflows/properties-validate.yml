@@ -1,0 +1,148 @@
+# -----------------------------------------------------------------------------
+# Resumen:     valida cada PR a un repo de propiedades.
+# Propósito:   que lo que llega a main, que es lo que reciben los servicios al
+#              arrancar, sea YAML correcto, esté en su lugar, tenga claves bien
+#              escritas, no traiga secretos y venga del origen que corresponde.
+# Cómo encaja: lo llama el workflow corto de lab-cfgserver-properties-<escenario>
+#              en cada PR. Un job por verificación (R10). No toca AWS.
+# Referencias: std-config-externalization R04 a R12 y R16; std-github-actions R03,
+#              R09 y R10; std-git-repo-structure R07.
+# -----------------------------------------------------------------------------
+name: properties-validate
+
+on:
+  workflow_call:
+    inputs:
+      services:
+        description: "Carpetas de servicio permitidas, separadas por espacios (ej. 'quotation-service product-service')."
+        type: string
+        required: true
+      profiles:
+        description: "Perfiles con archivo propio (application-<perfil>.yml), separados por espacios."
+        type: string
+        default: "dev prd local"
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+# Herramientas fijadas (R03). yamllint y PyYAML no tienen imagen oficial: van por
+# versión exacta desde PyPI, excepción declarada en std-config-externalization R16.
+env:
+  GITLEAKS_IMAGE: "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
+  YAMLLINT_VERSION: "1.38.0"
+  PYYAML_VERSION: "6.0.4"
+
+jobs:
+  syntax:
+    name: Sintaxis (yamllint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el repo de propiedades
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # La configuración vive aquí, junto al workflow, en el mismo SHA que se llamó.
+      - name: Descargar la configuración de yamllint
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: config
+
+      - name: Ejecutar yamllint
+        run: |
+          git ls-files -z '*.yml' '*.yaml' ':!:.github/'             | xargs -0 --no-run-if-empty pipx run "yamllint==$YAMLLINT_VERSION" --strict -c .tools/config/yamllint.yml
+
+  structure:
+    name: Estructura y claves (validate_properties)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el repo de propiedades
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: props
+
+      - name: Descargar el script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Revisar estructura (R05) y claves (R04, R07, R09)
+        env:
+          SERVICES: ${{ inputs.services }}
+          PROFILES: ${{ inputs.profiles }}
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet "pyyaml==$PYYAML_VERSION"
+          # shellcheck disable=SC2086 # listas separadas por espacios, a propósito
+          .venv/bin/python .tools/scripts/validate_properties.py check --root props \
+            --services $SERVICES --profiles $PROFILES
+
+  secrets:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el repo de propiedades
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # R10: tampoco valores cifrados del Config Server.
+      - name: Buscar valores {cipher}
+        run: |
+          if git grep -n '{cipher}' -- '*.yml' '*.yaml'; then
+            echo "::error::Hay valores {cipher}: los secretos van en Secrets Manager (R10)"
+            exit 1
+          fi
+
+      - name: Ejecutar gitleaks
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" dir /repo --redact --no-banner
+
+  origin:
+    name: Origen del cambio (sync/*)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el repo de propiedades con historial
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          path: props
+
+      - name: Descargar el script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      # Una carpeta de servicio solo cambia por la sincronización (R06).
+      - name: Revisar que las carpetas de servicio cambien solo desde sync/*
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git -C props diff --name-only "$BASE_SHA...HEAD" > changed.txt
+          python3 .tools/scripts/validate_properties.py origin --head-ref "$HEAD_REF" --changed-files changed.txt
