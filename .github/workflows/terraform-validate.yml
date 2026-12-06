@@ -72,11 +72,16 @@ jobs:
           persist-credentials: false
 
       # tflint --init descarga el plugin de AWS fijado en el archivo de configuración.
+      # Con el GITHUB_TOKEN del job esa consulta a la API de GitHub se autentica:
+      # sin token el límite es de 60 por hora por IP, compartido con otros
+      # usuarios del runner, y el job falla con 403. El token solo tiene
+      # contents: read y vence al terminar el job.
       - name: Ejecutar tflint
         env:
           TFLINT_CONFIG: ${{ inputs.tflint-config }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          docker run --rm -v "$PWD:/data" -w /data -e TFLINT_CONFIG --entrypoint sh "$TFLINT_IMAGE" \
+          docker run --rm -v "$PWD:/data" -w /data -e TFLINT_CONFIG -e GITHUB_TOKEN --entrypoint sh "$TFLINT_IMAGE" \
             -c 'tflint --init --config "/data/$TFLINT_CONFIG" && tflint --recursive --config "/data/$TFLINT_CONFIG"'
 
   trivy:
