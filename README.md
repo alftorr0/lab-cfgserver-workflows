@@ -14,6 +14,7 @@ Es público porque `lab-cfgserver-infra` es público, y GitHub no deja que un re
 |---|---|
 | `.github/workflows/terraform-validate.yml` | Reutilizable. Valida Terraform sin AWS: `fmt` y `validate`, `tflint` y `trivy config`, un job por herramienta |
 | `.github/workflows/properties-validate.yml` | Reutilizable. Valida cada PR a un repo de propiedades: sintaxis, estructura y claves, secretos y origen, un job por verificación |
+| `.github/workflows/terraform-deploy.yml` | Reutilizable. Despliega una capa de Terraform: `plan` con un rol de solo lectura, `apply` del mismo plan tras tu aprobación en el environment y, en `03-data`, `seed` con un rol propio |
 | `scripts/validate_properties.py` | Lo usa `properties-validate`: revisa la estructura del repo de propiedades, la forma de las claves y que las carpetas de servicio solo cambien desde `sync/*` |
 | `config/yamllint.yml` | Reglas de yamllint para los repos de propiedades |
 | `.github/actionlint.yaml` | Ignora en actionlint `job.workflow_repository` y `job.workflow_sha`, que la versión 1.7.12 aún no conoce |
@@ -40,6 +41,10 @@ docker run --rm -v "${PWD}:/repo" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1 --of
 | `terraform-validate` | `tflint-config` | Ruta del `.tflint.hcl`; por defecto en la raíz |
 | `properties-validate` | `services` | Carpetas de servicio permitidas, separadas por espacios |
 | `properties-validate` | `profiles` | Perfiles con archivo propio; por defecto `dev prd local` |
+| `terraform-deploy` | `layer`, `scenario` | Capa (`02-config-server`, `03-data`, `04-services`) y escenario (`pub`, `priv`). Arman la llave del estado y eligen el tfvars |
+| `terraform-deploy` | `plan-role`, `apply-role`, `seed-role` | ARN de los roles de OIDC de `01-platform` (`ghtfplan`, `ghtfapply`, `ghseed`). No son secretos |
+| `terraform-deploy` | `environment` | Environment con revisores obligatorios; por defecto `dev`. Debe coincidir con la trust policy del rol de apply |
+| `terraform-deploy` | `seed` | `none`, `after-apply` (solo si hubo apply) o `always` |
 
 Las herramientas corren desde su imagen oficial fijada por versión y digest (R03). yamllint y PyYAML no tienen imagen oficial: van por versión exacta desde PyPI, excepción de `std-config-externalization` R16. Las acciones van fijadas por SHA (R02).
 
