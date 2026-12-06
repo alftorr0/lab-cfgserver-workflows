@@ -1,0 +1,129 @@
+# -----------------------------------------------------------------------------
+# Resumen:     agrega el tag de versión (vX.Y.Z) a la imagen que ya se probó
+#              en dev, sin reconstruirla.
+# Propósito:   que lo que llega a prd sea exactamente lo que se validó en dev:
+#              mismo digest, mismas dependencias, misma imagen base. Reconstruir
+#              al pasar a main produciría otra imagen (std-git-repo-structure R18).
+# Cómo encaja: lo llama el ci.yml de cada repo de código al publicar el tag
+#              vX.Y.Z sobre el merge commit de develop a main. Ese merge tiene
+#              como segundo padre el último commit de develop, cuya imagen dejó
+#              image-build con su SHA corto como tag. Sin promote-role (antes
+#              de H1) solo informa qué imagen promovería: no toca AWS.
+# Referencias: std-github-actions R01, R04, R05, R10, R11 y R16;
+#              std-git-repo-structure R11 y R18; std-container-images R13.
+# -----------------------------------------------------------------------------
+name: image-promote
+
+on:
+  workflow_call:
+    inputs:
+      service-name:
+        description: "Nombre del servicio (ej. 'product-service'). Solo para el resumen."
+        type: string
+        required: true
+      ecr-repository:
+        description: "Nombre del repositorio de ECR (ej. 'cfgserver/product-service')."
+        type: string
+        required: true
+      aws-region:
+        description: "Región de AWS del registro."
+        type: string
+        default: us-east-1
+      promote-role:
+        description: "ARN del rol de OIDC con permiso para leer y etiquetar imágenes en ECR. Vacío: solo informa (antes de H1)."
+        type: string
+        default: ""
+
+# Sin permisos por defecto: el job pide solo lo que usa (R01).
+permissions: {}
+
+jobs:
+  promote:
+    name: Promover la imagen probada en dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Solo se usa con promote-role, pero GitHub lo exige al declarar el job.
+      id-token: write
+    steps:
+      # Profundidad 2: hace falta el padre del merge commit.
+      - name: Descargar el commit de la versión
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      # El tag de Git es la versión. Solo se acepta vX.Y.Z (R11): el nombre del
+      # tag lo escribe una persona y termina como tag de la imagen.
+      - name: Identificar la versión y la imagen de origen
+        id: source
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$REF_TYPE" != "tag" ] || ! [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::image-promote solo corre sobre un tag vX.Y.Z; llegó '$REF_NAME' ($REF_TYPE)."
+            exit 1
+          fi
+          # Merge de develop a main: el segundo padre es el último commit de
+          # develop. Si no es un merge (arreglo urgente), se usa el propio commit.
+          if git rev-parse --verify --quiet HEAD^2 > /dev/null; then
+            source_sha=$(git rev-parse HEAD^2)
+          else
+            source_sha=$(git rev-parse HEAD)
+          fi
+          echo "version=$REF_NAME" >> "$GITHUB_OUTPUT"
+          echo "source-tag=${source_sha::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Obtener credenciales temporales de ECR (OIDC)
+        if: inputs.promote-role != ''
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ inputs.promote-role }}
+          aws-region: ${{ inputs.aws-region }}
+
+      # Se copia el manifiesto tal cual: mismo contenido, mismo digest. Incluye
+      # el índice con el SBOM y la procedencia que dejó image-build.
+      - name: Agregar el tag de versión a la imagen
+        id: promote
+        if: inputs.promote-role != ''
+        env:
+          REPOSITORY: ${{ inputs.ecr-repository }}
+          SOURCE_TAG: ${{ steps.source.outputs.source-tag }}
+          VERSION: ${{ steps.source.outputs.version }}
+        run: |
+          image=$(aws ecr batch-get-image --repository-name "$REPOSITORY" \
+            --image-ids "imageTag=$SOURCE_TAG" \
+            --accepted-media-types application/vnd.oci.image.index.v1+json application/vnd.oci.image.manifest.v1+json application/vnd.docker.distribution.manifest.list.v2+json application/vnd.docker.distribution.manifest.v2+json \
+            --output json)
+          if [ "$(jq '.images | length' <<< "$image")" != "1" ]; then
+            echo "::error::No existe $REPOSITORY:$SOURCE_TAG en ECR: la imagen de develop no se publicó."
+            exit 1
+          fi
+          manifest=$(jq -r '.images[0].imageManifest' <<< "$image")
+          media_type=$(jq -r '.images[0].imageManifestMediaType' <<< "$image")
+          source_digest=$(jq -r '.images[0].imageId.imageDigest' <<< "$image")
+          promoted_digest=$(aws ecr put-image --repository-name "$REPOSITORY" \
+            --image-tag "$VERSION" --image-manifest "$manifest" \
+            --image-manifest-media-type "$media_type" \
+            --query image.imageId.imageDigest --output text)
+          if [ "$promoted_digest" != "$source_digest" ]; then
+            echo "::error::El digest cambió ($source_digest -> $promoted_digest): no es la misma imagen."
+            exit 1
+          fi
+          echo "digest=$promoted_digest" >> "$GITHUB_OUTPUT"
+
+      - name: Resumen
+        env:
+          SERVICE: ${{ inputs.service-name }}
+          REPOSITORY: ${{ inputs.ecr-repository }}
+          SOURCE_TAG: ${{ steps.source.outputs.source-tag }}
+          VERSION: ${{ steps.source.outputs.version }}
+          DIGEST: ${{ steps.promote.outputs.digest }}
+        run: |
+          if [ -n "$DIGEST" ]; then
+            echo "Imagen de $SERVICE promovida: $REPOSITORY:$SOURCE_TAG ahora también es $VERSION ($DIGEST)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Sin rol de promoción (antes de H1): se agregaría $VERSION a $REPOSITORY:$SOURCE_TAG." >> "$GITHUB_STEP_SUMMARY"
+          fi
