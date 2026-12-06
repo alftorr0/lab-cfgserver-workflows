@@ -4,6 +4,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [1.7.0] - 06/12/2026
+
+### Corregido
+
+- 06/12/2026: `sync-config` recibía vacía la llave de la App: un workflow reutilizable solo ve los secrets que el llamador le pasa, aunque declare el environment. Ahora declara el secret `SYNC_APP_PRIVATE_KEY` y el llamador lo pasa por nombre. **Cambio para los llamadores:** agregar `secrets: SYNC_APP_PRIVATE_KEY: ${{ secrets.SYNC_APP_PRIVATE_KEY }}`.
+
 ## [1.6.1] - 06/12/2026
 
 ### Corregido

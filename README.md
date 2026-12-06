@@ -55,7 +55,7 @@ docker run --rm -v "${PWD}:/repo" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1 --of
 | `vuln-scan` | `image-artifact` | Artefacto que dejó `java-ci` en la misma ejecución |
 | `image-build` | `service-name`, `ecr-repository`, `aws-region`, `push-role` | `push-role` vacío: no publica. Devuelve `image-digest` e `image-tag` |
 | `image-promote` | `service-name`, `ecr-repository`, `aws-region`, `promote-role` | Corre sobre un tag `vX.Y.Z`. `promote-role` vacío: solo informa qué imagen promovería |
-| `sync-config` | `service-name`, `properties-repository`, `environment` | El environment (por defecto `sync`) del repo llamador debe tener la variable `SYNC_APP_CLIENT_ID` y el secret `SYNC_APP_PRIVATE_KEY`. Devuelve `pull-request` |
+| `sync-config` | `service-name`, `properties-repository`, `environment`; secret `SYNC_APP_PRIVATE_KEY` | El environment (por defecto `sync`) del repo llamador debe tener la variable `SYNC_APP_CLIENT_ID` y el secret `SYNC_APP_PRIVATE_KEY`, y el llamador pasa ese secret por nombre: `SYNC_APP_PRIVATE_KEY: ${{ secrets.SYNC_APP_PRIVATE_KEY }}`. Devuelve `pull-request` |
 
 Las herramientas corren desde su imagen oficial fijada por versión y digest (R03). yamllint y PyYAML no tienen imagen oficial: van por versión exacta desde PyPI, excepción de `std-config-externalization` R16. Las acciones van fijadas por SHA (R02).
 
