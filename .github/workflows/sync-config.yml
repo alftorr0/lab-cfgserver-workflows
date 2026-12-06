@@ -1,0 +1,134 @@
+# -----------------------------------------------------------------------------
+# Resumen:     copia config/ del servicio a su carpeta en el repo de propiedades
+#              y abre el PR 2.
+# Propósito:   que la configuración de negocio que decide el equipo del
+#              servicio llegue al Config Server por un PR revisado, y que nadie
+#              edite a mano la carpeta del servicio en el repo de propiedades.
+# Cómo encaja: lo llama el sync-config.yml de cada repo de servicio al integrar
+#              en develop con cambios en config/. Escribe en el repo de
+#              propiedades con un token temporal de la GitHub App
+#              lab-cfgserver-sync, limitado a ese repo. Crea la rama
+#              sync/<servicio>-<sha> que properties-validate exige para tocar
+#              una carpeta de servicio. No toca AWS.
+# Referencias: std-github-actions R01, R02, R05, R07, R08, R10 y R11;
+#              std-config-externalization R06 y R08; std-git-repo-structure R07.
+# -----------------------------------------------------------------------------
+name: sync-config
+
+on:
+  workflow_call:
+    inputs:
+      service-name:
+        description: "spring.application.name del servicio; es la carpeta destino (ej. 'product-service')."
+        type: string
+        required: true
+      properties-repository:
+        description: "Repo de propiedades del escenario, sin el dueño (ej. 'lab-cfgserver-properties-priv')."
+        type: string
+        required: true
+      environment:
+        description: "Environment del repo llamador con SYNC_APP_CLIENT_ID y SYNC_APP_PRIVATE_KEY."
+        type: string
+        default: sync
+    outputs:
+      pull-request:
+        description: "URL del PR 2. Vacío si config/ ya estaba igual."
+        value: ${{ jobs.sync.outputs.pull-request }}
+
+# Sin permisos por defecto: el GITHUB_TOKEN solo lee este repo. La escritura
+# en el repo de propiedades la hace el token de la App (R01).
+permissions: {}
+
+jobs:
+  sync:
+    name: Sincronizar config/ con el repo de propiedades
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Las credenciales de la App viven en este environment del repo llamador (R08).
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+    outputs:
+      pull-request: ${{ steps.pr.outputs.url }}
+    steps:
+      - name: Descargar el servicio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: service
+          persist-credentials: false
+
+      # Token de una hora, solo para el repo de propiedades y solo con los dos
+      # permisos que usa este job.
+      - name: Obtener un token temporal de la GitHub App
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ inputs.properties-repository }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Sin dejar la credencial en .git/config (R07): el push usa gh como
+      # credential helper, solo en el paso que lo necesita.
+      - name: Descargar el repo de propiedades
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/${{ inputs.properties-repository }}
+          ref: main
+          path: properties
+          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
+
+      # Copia exacta: lo que se borró en config/ también se borra en la carpeta.
+      - name: Copiar config/ a la carpeta del servicio
+        id: copy
+        env:
+          SERVICE: ${{ inputs.service-name }}
+        run: |
+          if [ ! -d service/config ]; then
+            echo "::error::El servicio no tiene carpeta config/."
+            exit 1
+          fi
+          mkdir -p "properties/$SERVICE"
+          rsync -a --delete service/config/ "properties/$SERVICE/"
+          cd properties
+          git add -A "$SERVICE"
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "config/ de $SERVICE ya está igual en el repo de propiedades: no hay PR." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # La rama sync/<servicio>-<sha> es la que properties-validate acepta para
+      # una carpeta de servicio (std-git-repo-structure R07).
+      - name: Crear la rama sync y abrir el PR 2
+        id: pr
+        if: steps.copy.outputs.changed == 'true'
+        env:
+          SERVICE: ${{ inputs.service-name }}
+          SOURCE_REPO: ${{ github.repository }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          short_sha=${GITHUB_SHA::7}
+          branch="sync/$SERVICE-$short_sha"
+          bot_id=$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)
+          cd properties
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "chore($SERVICE): sincronizar config/ desde $short_sha" \
+            -m "Origen: $SOURCE_REPO@$GITHUB_SHA"
+          gh auth setup-git
+          git push origin "$branch"
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "Sincronización automática de \`config/\` de \`$SOURCE_REPO\` (commit \`$GITHUB_SHA\`) a la carpeta \`$SERVICE/\`." \
+            "Revisa el diff: lo que se integre en main es lo que reciben las tareas nuevas del servicio al arrancar." \
+            "No edites esta carpeta a mano: la próxima sincronización la sobrescribe (std-config-externalization R06).")
+          url=$(gh pr create --base main --head "$branch" \
+            --title "chore($SERVICE): sincronizar config/ desde $short_sha" --body "$body")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "PR 2 de $SERVICE: $url" >> "$GITHUB_STEP_SUMMARY"
