@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Agregado
+
+- 05/12/2026: `java-ci` (build de Docker con las pruebas dentro y la imagen como artefacto de un día), `vuln-scan` (Trivy sobre esa imagen: falla con CRITICAL con parche) y `secret-scan` (gitleaks sobre todo el historial). Un job por herramienta (T13).
+
 ## [1.2.1] - 05/12/2026
 
 ### Corregido
