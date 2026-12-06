@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Corregido
+
+- 06/12/2026: el job `tflint` de `terraform-validate` fallaba con 403 por el límite de la API de GitHub (60 consultas por hora por IP, compartido en los runners). Ahora `tflint --init` usa el `GITHUB_TOKEN` del job, de solo lectura, como recomienda la documentación de tflint.
+
 ## [1.6.0] - 06/12/2026
 
 ### Agregado
