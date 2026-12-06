@@ -23,7 +23,7 @@ on:
         type: string
         required: true
       properties-repository:
-        description: "Repo de propiedades del escenario, sin el dueño (ej. 'lab-cfgserver-properties-priv')."
+        description: "Repo de propiedades del escenario, sin el dueño (ej. 'lab-cfgserver-properties-pub')."
         type: string
         required: true
       environment:
