@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Corregido
+
+- 05/12/2026: `validate_properties.py` rechazaba toda clave con prefijo `aws.`, incluidas las del global que sí son del repo de propiedades (`aws.client.max-retries`, `aws.client.api-timeout-ms`, `aws.endpoint-override`, `aws.s3.path-style`). Ahora solo reserva `aws.region`, como dice std-config-externalization R04.
+
 ## [1.2.0] - 05/12/2026
 
 ### Agregado
