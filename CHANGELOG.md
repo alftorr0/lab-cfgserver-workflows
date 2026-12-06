@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [1.4.0] - 05/12/2026
+
 ### Agregado
 
 - 05/12/2026: `image-build`. Construye la imagen con `buildx`, SBOM y procedencia, con BuildKit y el generador del SBOM fijados por digest. Sin `push-role` (antes de H1) construye y descarta; con `push-role` entra por OIDC y publica en ECR con el SHA corto como tag (T13).
