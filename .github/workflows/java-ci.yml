@@ -1,0 +1,68 @@
+# -----------------------------------------------------------------------------
+# Resumen:     compila, prueba y construye la imagen de un servicio Java.
+# Propósito:   que ningún cambio llegue a develop o main si no compila o si una
+#              prueba falla. Las pruebas corren dentro del build de Docker: si
+#              fallan, la imagen no existe (std-container-images R03).
+# Cómo encaja: lo llama el ci.yml de cada repo de código en cada PR. Deja la
+#              imagen como artefacto efímero para que vuln-scan la escanee sin
+#              volver a construirla. No publica nada ni toca AWS.
+# Referencias: std-github-actions R01, R03, R10, R11 y R18; std-container-images
+#              R03, R10, R13 y R14; std-java-rules R12.
+# -----------------------------------------------------------------------------
+name: java-ci
+
+on:
+  workflow_call:
+    inputs:
+      service-name:
+        description: "Nombre del servicio; nombra la imagen y el artefacto (ej. 'product-service')."
+        type: string
+        required: true
+    outputs:
+      image-artifact:
+        description: "Nombre del artefacto con la imagen (docker save, gzip)."
+        value: ${{ jobs.build.outputs.image-artifact }}
+
+# Sin permisos por defecto: el job pide solo lo que usa (R01).
+permissions: {}
+
+jobs:
+  build:
+    name: Compilar, probar y construir la imagen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      image-artifact: image-${{ inputs.service-name }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # El Dockerfile declara check=error=true: una advertencia detiene el CI (R10).
+      - name: Revisar el Dockerfile (build checks)
+        run: docker build --check .
+
+      # La plataforma va en el comando, no en el FROM (std-container-images R14).
+      # Las etiquetas OCI llevan el commit y la fecha (R13).
+      - name: Compilar, probar y construir la imagen
+        env:
+          SERVICE: ${{ inputs.service-name }}
+        run: |
+          docker build --platform=linux/amd64 \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t "$SERVICE:ci" .
+          docker save "$SERVICE:ci" | gzip > image.tar.gz
+          docker image inspect "$SERVICE:ci" --format 'Tamaño: {{.Size}} bytes, usuario: {{.Config.User}}' >> "$GITHUB_STEP_SUMMARY"
+
+      # Artefacto de un día: solo lo usa vuln-scan en la misma ejecución (R18).
+      - name: Guardar la imagen para el escaneo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ inputs.service-name }}
+          path: image.tar.gz
+          retention-days: 1
+          if-no-files-found: error

@@ -1,0 +1,46 @@
+# -----------------------------------------------------------------------------
+# Resumen:     busca vulnerabilidades en la imagen de un servicio con Trivy.
+# Propósito:   que una imagen con vulnerabilidades CRITICAL que ya tienen parche
+#              no llegue a develop ni a main. Las HIGH se muestran como aviso.
+# Cómo encaja: lo llama el ci.yml de cada repo de código después de java-ci,
+#              sobre la imagen que java-ci dejó como artefacto. Sin red hacia AWS.
+# Referencias: std-github-actions R03 y R10; std-container-images R15;
+#              std-java-rules R13.
+# -----------------------------------------------------------------------------
+name: vuln-scan
+
+on:
+  workflow_call:
+    inputs:
+      image-artifact:
+        description: "Artefacto con la imagen que dejó java-ci (output image-artifact)."
+        type: string
+        required: true
+
+# Sin permisos por defecto: el job pide solo lo que usa (R01).
+permissions: {}
+
+# Herramienta fijada por versión y digest (R03). Renovate la actualiza por PR.
+env:
+  TRIVY_IMAGE: "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+
+jobs:
+  trivy:
+    name: Vulnerabilidades de la imagen (trivy image)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar la imagen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.image-artifact }}
+
+      # Se escanea el archivo, sin cargarlo en Docker ni exponer el socket.
+      - name: Buscar CRITICAL con parche disponible
+        run: docker run --rm -v "$PWD:/scan" "$TRIVY_IMAGE" image --input /scan/image.tar.gz --severity CRITICAL --ignore-unfixed --exit-code 1
+
+      # HIGH como advertencia: no bloquea el PR en el laboratorio (R15).
+      - name: Mostrar HIGH con parche disponible
+        run: docker run --rm -v "$PWD:/scan" "$TRIVY_IMAGE" image --input /scan/image.tar.gz --severity HIGH --ignore-unfixed
