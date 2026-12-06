@@ -20,7 +20,7 @@ on:
         type: string
         required: true
       scenario:
-        description: "Escenario: pub o priv. Arma la llave del estado y elige el tfvars."
+        description: "Escenario: pub (único desde ADR-024 del laboratorio). Arma la llave del estado y elige el tfvars."
         type: string
         required: true
       environment:
