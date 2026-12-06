@@ -59,7 +59,7 @@ jobs:
   # Calcula el plan con el rol de solo lectura y lo guarda para el apply.
   plan:
     name: Plan (${{ inputs.layer }}, ${{ inputs.scenario }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -136,7 +136,7 @@ jobs:
     name: Apply (${{ inputs.layer }}, ${{ inputs.scenario }})
     needs: plan
     if: needs.plan.outputs.has-changes == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment: ${{ inputs.environment }}
     permissions:
@@ -182,7 +182,7 @@ jobs:
     if: >-
       !cancelled() && needs.plan.result == 'success' &&
       (inputs.seed == 'always' || (inputs.seed == 'after-apply' && needs.apply.result == 'success'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment: ${{ inputs.environment }}
     permissions:

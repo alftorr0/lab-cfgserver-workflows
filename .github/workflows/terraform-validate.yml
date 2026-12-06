@@ -34,7 +34,7 @@ env:
 jobs:
   terraform:
     name: Formato y sintaxis (terraform)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -61,7 +61,7 @@ jobs:
 
   tflint:
     name: Buenas prácticas del provider (tflint)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -86,7 +86,7 @@ jobs:
 
   trivy:
     name: Seguridad de la configuración (trivy config)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
