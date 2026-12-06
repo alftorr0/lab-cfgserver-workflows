@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [1.2.0] - 05/12/2026
+
 ### Agregado
 
 - 05/12/2026: `terraform-deploy` con tres jobs: `plan` (rol de solo lectura, resumen en la ejecución y plan como artefacto de un día), `apply` del mismo plan tras la aprobación en el environment y `seed` de los datos de ejemplo con un rol propio (T13).
