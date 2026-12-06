@@ -1,0 +1,133 @@
+# -----------------------------------------------------------------------------
+# Resumen:     construye la imagen de un servicio con su SBOM y su procedencia
+#              y, desde T16, la publica en ECR.
+# Propósito:   que la imagen que llega a dev sea la del commit integrado en
+#              develop, con la lista de lo que contiene (SBOM) y el registro de
+#              cómo se construyó (procedencia). Esa misma imagen es la que
+#              image-promote etiqueta después para prd, sin reconstruirla.
+# Cómo encaja: lo llama el ci.yml de cada repo de código al integrar en
+#              develop. Sin push-role (antes de H1) construye y descarta: no
+#              toca AWS. Con push-role entra a AWS por OIDC y sube a ECR con el
+#              SHA corto del commit como tag.
+# Referencias: std-github-actions R01, R02, R04, R10, R11, R16 y R18;
+#              std-container-images R13, R14 y R15; std-git-repo-structure R18.
+# -----------------------------------------------------------------------------
+name: image-build
+
+on:
+  workflow_call:
+    inputs:
+      service-name:
+        description: "Nombre del servicio (ej. 'product-service'). Solo para el resumen."
+        type: string
+        required: true
+      ecr-repository:
+        description: "Nombre del repositorio de ECR (ej. 'cfgserver/product-service')."
+        type: string
+        required: true
+      aws-region:
+        description: "Región de AWS del registro."
+        type: string
+        default: us-east-1
+      push-role:
+        description: "ARN del rol de OIDC con permiso de push a ECR. Vacío: construye sin publicar (antes de H1)."
+        type: string
+        default: ""
+    outputs:
+      image-digest:
+        description: "Digest de la imagen publicada (sha256:...). Vacío si no se publicó."
+        value: ${{ jobs.build.outputs.image-digest }}
+      image-tag:
+        description: "Tag de la imagen: SHA corto del commit."
+        value: ${{ jobs.build.outputs.image-tag }}
+
+# Sin permisos por defecto: el job pide solo lo que usa (R01).
+permissions: {}
+
+env:
+  # BuildKit fijado por versión y digest (R03). El driver docker-container es
+  # el que permite adjuntar SBOM y procedencia a la imagen.
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+  # Generador del SBOM. Sin fijarlo, BuildKit usa la etiqueta flotante stable-1.
+  SBOM_GENERATOR: docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+
+jobs:
+  build:
+    name: Construir la imagen con SBOM y procedencia
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Solo se usa con push-role, pero GitHub lo exige al declarar el job.
+      id-token: write
+    outputs:
+      image-digest: ${{ steps.build.outputs.digest }}
+      image-tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Tag = SHA corto del commit, nunca latest (std-container-images R13).
+      - name: Calcular el tag
+        id: tag
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Preparar BuildKit
+        run: docker buildx create --name lab --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE" --use
+
+      - name: Obtener credenciales temporales de push a ECR (OIDC)
+        if: inputs.push-role != ''
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ inputs.push-role }}
+          aws-region: ${{ inputs.aws-region }}
+
+      # El número de cuenta sale de las credenciales: no se escribe en ningún repo.
+      - name: Iniciar sesión en ECR
+        id: registry
+        if: inputs.push-role != ''
+        env:
+          AWS_REGION: ${{ inputs.aws-region }}
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          registry="$account.dkr.ecr.$AWS_REGION.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          echo "registry=$registry" >> "$GITHUB_OUTPUT"
+
+      # Antes de H1 la salida es cacheonly: se comprueba que la imagen, el SBOM
+      # y la procedencia se generan, y se descarta todo (R16).
+      - name: Construir la imagen
+        id: build
+        env:
+          REGISTRY: ${{ steps.registry.outputs.registry }}
+          REPOSITORY: ${{ inputs.ecr-repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if [ -n "$REGISTRY" ]; then
+            output=(--push -t "$REGISTRY/$REPOSITORY:$TAG")
+          else
+            output=(--output type=cacheonly)
+          fi
+          docker buildx build --platform=linux/amd64 \
+            --sbom="generator=$SBOM_GENERATOR" --provenance=mode=max \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --metadata-file metadata.json \
+            "${output[@]}" .
+          digest=$(jq -r '."containerimage.digest" // empty' metadata.json)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Resumen
+        env:
+          SERVICE: ${{ inputs.service-name }}
+          REPOSITORY: ${{ inputs.ecr-repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          if [ -n "$DIGEST" ]; then
+            echo "Imagen de $SERVICE publicada: $REPOSITORY:$TAG ($DIGEST), con SBOM y procedencia." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Imagen de $SERVICE construida con SBOM y procedencia, sin publicar: no hay rol de push (antes de H1)." >> "$GITHUB_STEP_SUMMARY"
+          fi

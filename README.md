@@ -18,6 +18,7 @@ Es público porque `lab-cfgserver-infra` es público, y GitHub no deja que un re
 | `.github/workflows/java-ci.yml` | Reutilizable. Compila y prueba un servicio Java dentro del build de Docker y deja la imagen como artefacto de un día |
 | `.github/workflows/vuln-scan.yml` | Reutilizable. Escanea con Trivy la imagen que dejó `java-ci`: falla con CRITICAL que tienen parche, avisa las HIGH |
 | `.github/workflows/secret-scan.yml` | Reutilizable. Busca secretos con gitleaks en todo el historial del repo |
+| `.github/workflows/image-build.yml` | Reutilizable. Construye la imagen con SBOM y procedencia. Sin rol de push la descarta (antes de H1); con rol la publica en ECR con el SHA corto como tag |
 | `scripts/validate_properties.py` | Lo usa `properties-validate`: revisa la estructura del repo de propiedades, la forma de las claves y que las carpetas de servicio solo cambien desde `sync/*` |
 | `config/yamllint.yml` | Reglas de yamllint para los repos de propiedades |
 | `.github/actionlint.yaml` | Ignora en actionlint `job.workflow_repository` y `job.workflow_sha`, que la versión 1.7.12 aún no conoce |
@@ -50,6 +51,7 @@ docker run --rm -v "${PWD}:/repo" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1 --of
 | `terraform-deploy` | `seed` | `none`, `after-apply` (solo si hubo apply) o `always` |
 | `java-ci` | `service-name` | Nombre de la imagen y del artefacto. Devuelve `image-artifact` para `vuln-scan` |
 | `vuln-scan` | `image-artifact` | Artefacto que dejó `java-ci` en la misma ejecución |
+| `image-build` | `service-name`, `ecr-repository`, `aws-region`, `push-role` | `push-role` vacío: no publica. Devuelve `image-digest` e `image-tag` |
 
 Las herramientas corren desde su imagen oficial fijada por versión y digest (R03). yamllint y PyYAML no tienen imagen oficial: van por versión exacta desde PyPI, excepción de `std-config-externalization` R16. Las acciones van fijadas por SHA (R02).
 
