@@ -44,3 +44,23 @@ jobs:
       # HIGH como advertencia: no bloquea el PR en el laboratorio (R15).
       - name: Mostrar HIGH con parche disponible
         run: docker run --rm -v "$PWD:/scan" "$TRIVY_IMAGE" image --input /scan/image.tar.gz --severity HIGH --ignore-unfixed
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}

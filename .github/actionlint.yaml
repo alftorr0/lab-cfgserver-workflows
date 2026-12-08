@@ -4,6 +4,7 @@
 # conoce. TODO(alfonso): quitar este ignore cuando Renovate traiga una versión
 # de actionlint que los reconozca.
 paths:
-  .github/workflows/properties-validate.yml:
+  # Todos los workflows: desde la 2.1.0 cada job trae report-error en job.workflow_sha.
+  .github/workflows/*.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined in object type'

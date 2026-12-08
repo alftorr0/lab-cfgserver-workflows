@@ -59,6 +59,26 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+
   tflint:
     name: Buenas prácticas del provider (tflint)
     runs-on: ubuntu-24.04
@@ -77,12 +97,35 @@ jobs:
       # usuarios del runner, y el job falla con 403. El token solo tiene
       # contents: read y vence al terminar el job.
       - name: Ejecutar tflint
+        id: tflint
         env:
           TFLINT_CONFIG: ${{ inputs.tflint-config }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           docker run --rm -v "$PWD:/data" -w /data -e TFLINT_CONFIG -e GITHUB_TOKEN --entrypoint sh "$TFLINT_IMAGE" \
             -c 'tflint --init --config "/data/$TFLINT_CONFIG" && tflint --recursive --config "/data/$TFLINT_CONFIG"'
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            tflint=ERR-LINT-001
 
   trivy:
     name: Seguridad de la configuración (trivy config)
@@ -98,8 +141,31 @@ jobs:
 
       # Falla con CRITICAL (S04).
       - name: Buscar hallazgos CRITICAL
+        id: trivy
         run: docker run --rm -v "$PWD:/data" "$TRIVY_IMAGE" config --exit-code 1 --severity CRITICAL /data
 
       # HIGH se muestra como advertencia: no bloquea el PR.
       - name: Mostrar hallazgos HIGH
         run: docker run --rm -v "$PWD:/data" "$TRIVY_IMAGE" config --severity HIGH /data
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            trivy=ERR-LINT-001
