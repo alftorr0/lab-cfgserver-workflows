@@ -33,6 +33,10 @@ on:
         description: "ARN del rol de OIDC con permiso de push a ECR. Vacío: construye sin publicar (antes de H1)."
         type: string
         default: ""
+      environment:
+        description: "Environment de GitHub del repo que llama. El rol de OIDC confía solo en él (std-github-actions R04), y su regla de ramas y tags decide desde dónde se publica."
+        type: string
+        default: "ecr-push"
     outputs:
       image-digest:
         description: "Digest de la imagen publicada (sha256:...). Vacío si no se publicó."
@@ -55,6 +59,7 @@ jobs:
   build:
     name: Construir la imagen con SBOM y procedencia
     runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
     timeout-minutes: 15
     permissions:
       contents: read
