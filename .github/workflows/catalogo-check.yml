@@ -56,22 +56,6 @@ jobs:
             --pattern catalogo.json --dir "$RUNNER_TEMP"
           echo "Release: $(gh release view --repo "${GITHUB_REPOSITORY_OWNER}/platform-runbooks" --json tagName --jq .tagName)"
 
-      # Prueba temporal de T13: el mismo token no debe poder escribir. Se quita
-      # antes de integrar este PR.
-      - name: "Prueba temporal: el token no puede escribir"
-        env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
-        run: |
-          status=$(gh api --method PUT "repos/${GITHUB_REPOSITORY_OWNER}/platform-runbooks/contents/prueba-escritura.txt" \
-            -f message="prueba" -f content="cHJ1ZWJh" --include 2>/dev/null | head -1 || true)
-          echo "Respuesta: $status"
-          if [[ "$status" == *" 403 "* || "$status" == *" 403"* ]]; then
-            echo "Escritura rechazada, como se esperaba."
-          else
-            echo "::error::La escritura no respondió 403: $status"
-            exit 1
-          fi
-
       - name: Comparar errores.yml con el catálogo
         run: |
           set -euo pipefail

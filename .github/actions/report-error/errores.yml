@@ -5,7 +5,7 @@
 # catálogo y después se copia aquí. El CI compara este archivo con catalogo.json.
 # -----------------------------------------------------------------------------
 - codigo: ERR-OIDC-001
-  titulo: GitHub no pudo entrar a AWS (prueba)
+  titulo: GitHub no pudo entrar a AWS
   resumen: 'AWS rechazó el pedido de credenciales temporales del pipeline. No es un error del código: es la confianza entre GitHub y la cuenta de AWS.'
   revisar:
   - 'Que el job pida el permiso id-token: write.'
