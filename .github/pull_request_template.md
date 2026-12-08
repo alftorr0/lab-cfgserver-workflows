@@ -17,30 +17,35 @@ Cómo escribir este PR (std-git-repo-structure R12):
 <!-- Lo concreto: qué automatización cambia y cómo se comporta distinto. Nombra las cosas por lo que son antes que por su archivo. -->
 
 <!-- Si el cambio toca componentes (capas, servicios, recursos), explica qué hay en cada uno y qué servicios de la nube usa.
-     Si cambia lo que una persona debe hacer, escribe "Qué tendrás que hacer": los pasos, dónde y en qué orden.
-     Si cambia un flujo, agrega la secuencia de ejecución: un diagrama mermaid (sequenceDiagram) o pasos numerados. -->
+     Si cambia lo que una persona debe hacer, escribe "Qué tendrás que hacer": los pasos, dónde y en qué orden. -->
 
-## 3. Valor que aporta
+## 3. Secuencia de ejecución
+
+<!-- Cómo ocurre el flujo que este cambio crea o modifica, paso a paso: quién actúa, sobre qué y en qué orden.
+     Usa un diagrama mermaid (sequenceDiagram) y, debajo, una explicación en palabras de cada paso y de cada bifurcación (alt / else).
+     Si el cambio no crea ni modifica ningún flujo, escribe "No aplica" y el porqué. -->
+
+## 4. Valor que aporta
 
 <!-- El problema real que resuelve y cómo ayuda al equipo o al negocio. Al final, la referencia: hallazgo, regla o ticket. -->
 
-## 4. Riesgos que mitiga
+## 5. Riesgos que mitiga
 
 <!-- Qué riesgo que ya existe reduce o elimina este cambio: operativo, de seguridad, de costo o de cumplimiento. -->
 
-## 5. Impacto en FinOps (costos)
+## 6. Impacto en FinOps (costos)
 
 <!-- ¿El costo sube, baja o no cambia? Si cambia: qué recurso lo genera y una estimación en USD por mes. -->
 
-## 6. Impacto en SecOps (seguridad)
+## 7. Impacto en SecOps (seguridad)
 
 <!-- Permisos, secretos, exposición a internet y datos sensibles: qué cambia y por qué sigue siendo seguro. -->
 
-## 7. Impacto en SysOps (gobierno, operación y monitoreo)
+## 8. Impacto en SysOps (gobierno, operación y monitoreo)
 
 <!-- Gobierno: estándares, tags y aprobaciones. Operación: despliegue, dependencias y pasos manuales. Monitoreo: logs, métricas y alertas. -->
 
-## 8. Evidencia de validación
+## 9. Evidencia de validación
 
 <!-- Qué se comprobó y con qué resultado, con el enlace a la corrida o la captura.
      Las casillas las marca quien abre el PR, antes de pedir la revisión: [x] es comprobado, o no aplica con su porqué.
@@ -49,21 +54,21 @@ Cómo escribir este PR (std-git-repo-structure R12):
 - [ ] `actionlint` y `zizmor` sin hallazgos (job `workflows-lint`)
 - [ ] Probado desde un repo que lo llama, o explicado por qué no aplica
 
-## 9. Troubleshooting y rollback
+## 10. Troubleshooting y rollback
 
 <!-- Qué podría fallar, cómo se nota, qué revisar primero y cómo se vuelve atrás. Los repos llaman por SHA: un cambio aquí no los afecta hasta que suban de versión. -->
 
-## 10. Detalle técnico
+## 11. Detalle técnico
 
 <!-- Opcional, al final: rutas, ids, comandos, salidas y configuración. Para quien revisa a fondo. -->
 
-## 11. Lista de verificación
+## 12. Lista de verificación
 
 - [ ] Acciones fijadas por SHA e imágenes por digest
 - [ ] `permissions` mínimos por job
 - [ ] README y CHANGELOG al día; tag `vX.Y.Z` al integrar en `main`
 
-## 12. Terminología
+## 13. Terminología
 
 <!-- Todo término técnico, sigla, archivo, parámetro, versión o permiso que aparezca en cualquier sección, incluido el Detalle técnico, explicado en una línea y en lenguaje natural: qué es y para qué sirve en este PR.
      Ejemplo: "actions: read: permiso para leer otras corridas de este repositorio; aquí, para descargar la huella del plan revisado". -->
