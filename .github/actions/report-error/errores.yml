@@ -1,0 +1,76 @@
+# -----------------------------------------------------------------------------
+# Copia mínima del catálogo de errores (platform-runbooks, catalogo.yml).
+# La acción report-error la lee en cada falla, sin red ni token (diseño D2).
+# No se edita a mano: un código nuevo o un cambio de texto entra primero al
+# catálogo y después se copia aquí. El CI compara este archivo con catalogo.json.
+# -----------------------------------------------------------------------------
+- codigo: ERR-OIDC-001
+  titulo: GitHub no pudo entrar a AWS
+  resumen: 'AWS rechazó el pedido de credenciales temporales del pipeline. No es un error del código: es la confianza entre GitHub y la cuenta de AWS.'
+  revisar:
+  - 'Que el job pida el permiso id-token: write.'
+  - Que el ARN del rol configurado en el repo sea el correcto y el rol exista.
+  - Que la trust policy del rol acepte este repo y esta rama o environment.
+- codigo: ERR-OIDC-002
+  titulo: El environment no deja publicar desde esta rama
+  resumen: El job usa un environment de GitHub cuya regla de ramas no incluye la rama de esta corrida, o la trust policy espera un environment distinto.
+  revisar:
+  - La regla de ramas del environment en Settings → Environments.
+  - Que el job declare el environment que espera la trust policy (por ejemplo, ecr-push).
+  - Que la corrida venga de la rama prevista (develop o main).
+- codigo: ERR-TF-001
+  titulo: El plan cambió desde la corrida aprobada
+  resumen: Al aplicar, el pipeline volvió a calcular el plan y no es idéntico al que se revisó. Por seguridad no aplicó nada.
+  revisar:
+  - El plan de esta corrida, en el resumen del job Plan.
+  - Si alguien cambió recursos en AWS a mano desde la revisión.
+  - Si se integró otro cambio a la misma capa entre la revisión y el apply.
+- codigo: ERR-TF-002
+  titulo: Falta la corrida aprobada o es de otro commit
+  resumen: El apply se lanzó sin el id de la corrida revisada, con un id de otro commit o con una corrida cuya huella ya venció.
+  revisar:
+  - Que approved-run-id tenga el número de la corrida del plan (está en su URL).
+  - Que esa corrida sea del mismo commit de la rama que se aplica.
+  - Que la corrida tenga menos de 7 días.
+- codigo: ERR-SEC-001
+  titulo: gitleaks encontró un posible secreto
+  resumen: La revisión de secretos encontró algo que parece una contraseña, un token o una llave en el código o en su historial.
+  revisar:
+  - El archivo, la línea y la regla que indica el reporte de gitleaks.
+  - Si el valor es real o es un ejemplo o un falso positivo.
+  - Si el commit ya llegó a una rama compartida.
+- codigo: ERR-LINT-001
+  titulo: tflint o trivy encontraron un problema en Terraform
+  resumen: La revisión de buenas prácticas o de seguridad de la infraestructura encontró una configuración que el estándar no permite.
+  revisar:
+  - El hallazgo exacto (regla, archivo y línea) en el reporte del job.
+  - Si el recurso afectado expone datos o permisos.
+  - Si el hallazgo aplica al laboratorio o tiene una justificación documentada.
+- codigo: ERR-GHA-001
+  titulo: Se agotó la cuota de minutos de Actions
+  resumen: Los jobs de los repos privados no arrancan porque la cuenta consumió los minutos incluidos en su plan y no tiene presupuesto para seguir.
+  revisar:
+  - El consumo del mes en Settings → Billing.
+  - El presupuesto de Actions de la cuenta.
+  - Si algún workflow corre en bucle o con reintentos de más.
+- codigo: ERR-GHA-002
+  titulo: Un repo llama a un workflow que no puede ver
+  resumen: El workflow del repo no arranca porque llama a un workflow reutilizable de un repo privado que no lo comparte con él.
+  revisar:
+  - La visibilidad del repo que llama y la del repo de workflows.
+  - Settings → Actions → General → Access del repo de workflows.
+  - 'Que la referencia uses: apunte a un SHA que existe.'
+- codigo: ERR-LOCAL-001
+  titulo: La sesión de SSO de AWS venció
+  resumen: Un script que corre en la máquina de una persona no pudo usar AWS porque la sesión de inicio único (SSO) expiró.
+  revisar:
+  - Que el perfil de AWS que usa el script sea el correcto.
+  - Que la variable AWS_PROFILE no apunte a otra cuenta.
+  - La fecha de vencimiento de la sesión SSO.
+- codigo: ERR-GEN-000
+  titulo: Falla no tipificada
+  resumen: Un paso falló por un motivo que todavía no tiene código en el catálogo. El detalle está en el log del paso que falló.
+  revisar:
+  - El log del paso que falló, desde la primera línea de error.
+  - Si el mensaje coincide con alguna ficha del catálogo.
+  - Si la falla se repite en otra corrida.
