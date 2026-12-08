@@ -6,6 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ### Cambiado
 
+- 08/12/2026: `image-build` e `image-promote` corren en el environment `ecr-push` del repo que llama (entrada `environment`). El rol de OIDC de ECR pasa a confiar en ese environment y no en la rama: la regla del environment (rama `develop`, tags `v*`) decide desde dónde se publica. Los repos que llaman deben tener el environment creado.
 - 06/12/2026: las descripciones de `sync-config` y `terraform-deploy` ya no mencionan el escenario `priv`, retirado en el laboratorio (ADR-024). Sin cambio de comportamiento.
 
 ## [1.8.0] - 06/12/2026
