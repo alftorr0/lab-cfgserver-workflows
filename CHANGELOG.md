@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Agregado
+
+- 08/12/2026: acción `report-error`. Cuando un job falla, publica una sola anotación con el código del catálogo de errores, su título y su resumen, y escribe en el resumen del job qué revisar primero y el enlace a la ficha de `platform-runbooks`. Resuelve el código en este orden: el que dejó el paso en `ERR_CODE`, el mapa `step-codes` o `ERR-GEN-000`. No lee el catálogo durante la corrida: usa su copia `errores.yml`. Todavía no la llama ningún workflow reutilizable.
+
 ## [2.0.0] - 08/12/2026
 
 ### Cambiado (incompatible)
