@@ -4,7 +4,7 @@ Cómo escribir este PR (std-git-repo-structure R12):
 - La primera vez que uses un término técnico o un código interno (pipeline, P13, R12), explícalo en pocas palabras y agrégalo a Terminología.
 - Primero el beneficio para el equipo o el negocio; al final, el hallazgo, la regla o el ticket que cierra.
 - Frases completas, con conectores. Nada de telegramas ni de listas de comandos en las primeras secciones.
-- Si una sección no aplica, escribe "Sin impacto" y una línea con el porqué. No la borres.
+- Ninguna sección se omite. Si no aplica, escribe "Sin impacto" o "No aplica", según lo que cuentes, y una línea con el porqué. En la lista de verificación, cada punto que no aplica lleva su porqué.
 -->
 
 ## 1. Resumen
