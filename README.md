@@ -47,7 +47,7 @@ docker run --rm -v "${PWD}:/repo" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1 --of
 | `terraform-validate` | `tflint-config` | Ruta del `.tflint.hcl`; por defecto en la raíz |
 | `properties-validate` | `services` | Carpetas de servicio permitidas, separadas por espacios |
 | `properties-validate` | `profiles` | Perfiles con archivo propio; por defecto `dev prd local` |
-| `terraform-deploy` | `layer`, `scenario` | Capa (`02-config-server`, `03-data`, `04-services`) y escenario (`pub`, `priv`). Arman la llave del estado y eligen el tfvars |
+| `terraform-deploy` | `layer`, `scenario` | Capa (`02-config-server`, `03-data`, `04-services`) y escenario (`pub`). Arman la llave del estado y eligen el tfvars |
 | `terraform-deploy` | `plan-role`, `apply-role`, `seed-role` | ARN de los roles de OIDC de `01-platform` (`ghtfplan`, `ghtfapply`, `ghseed`). No son secretos |
 | `terraform-deploy` | `environment` | Environment con revisores obligatorios; por defecto `dev`. Debe coincidir con la trust policy del rol de apply |
 | `terraform-deploy` | `seed` | `none`, `after-apply` (solo si hubo apply) o `always` |

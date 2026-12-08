@@ -33,6 +33,10 @@ on:
         description: "ARN del rol de OIDC con permiso para leer y etiquetar imágenes en ECR. Vacío: solo informa (antes de H1)."
         type: string
         default: ""
+      environment:
+        description: "Environment de GitHub del repo que llama. El rol de OIDC confía solo en él (std-github-actions R04), y su regla de ramas y tags decide desde dónde se publica."
+        type: string
+        default: "ecr-push"
 
 # Sin permisos por defecto: el job pide solo lo que usa (R01).
 permissions: {}
@@ -41,6 +45,7 @@ jobs:
   promote:
     name: Promover la imagen probada en dev
     runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
     timeout-minutes: 10
     permissions:
       contents: read
