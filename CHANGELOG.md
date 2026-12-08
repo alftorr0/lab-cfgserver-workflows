@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [2.0.0] - 08/12/2026
+
+### Cambiado (incompatible)
+
+- 08/12/2026: `terraform-deploy` ya no depende de los revisores obligatorios del environment, que en un repo privado con GitHub Pro no existen. Entradas nuevas `mode` (`plan` por defecto) y `approved-run-id`. Con `mode=plan` calcula el plan y publica su huella (los `resource_changes`, siete días). Con `mode=apply`, lanzado a mano, vuelve a planificar y aplica solo si la huella y el commit coinciden con la corrida aprobada. Quien llamaba con los valores por defecto ahora solo planifica: debe lanzar el apply.
+
+## [1.9.0] - 08/12/2026
+
 ### Cambiado
 
 - 08/12/2026: `image-build` e `image-promote` corren en el environment `ecr-push` del repo que llama (entrada `environment`). El rol de OIDC de ECR pasa a confiar en ese environment y no en la rama: la regla del environment (rama `develop`, tags `v*`) decide desde dónde se publica. Los repos que llaman deben tener el environment creado.
