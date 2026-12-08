@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Agregado
+
+- 08/12/2026: workflow reutilizable `pr-terminology`, que falla si un término del mapa de terminología aparece en el cuerpo de un PR y no está en la sección 13, con su script `scripts/pr_terminology.py` y la copia del mapa `terminologia/terminos.yml`. `terminologia.yml` lo aplica a este repo, y `catalogo-check` suma un job que compara la copia con el último release de [platform-baselines](https://github.com/alftorr0/platform-baselines). [#53](https://github.com/alftorr0/lab-cfgserver-workflows/pull/53).
+
 ### Corregido
 
 - 08/12/2026: `workflows-lint` acepta la etiqueta de runner `ubuntu-26.04`. GitHub ya la ofrece como imagen estable, pero actionlint 1.7.12 no la conoce y rechazaba el PR de Renovate que sube los workflows a esa imagen ([#31](https://github.com/alftorr0/lab-cfgserver-workflows/pull/31)).
