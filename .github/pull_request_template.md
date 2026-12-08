@@ -1,8 +1,14 @@
+## En simple
+
+<!-- Para alguien sin contexto: qué pasa y para qué, en dos o tres líneas y sin jerga. Si ayuda, una analogía. -->
+
 ## Qué cambia
 
-<!-- En lenguaje natural: qué workflow y qué comportamiento. -->
+<!-- Lo concreto: qué workflow y qué comportamiento. -->
 
-## Por qué
+## Qué se gana o qué riesgo cubre
+
+<!-- El valor del cambio: qué problema resuelve o qué evita. -->
 
 ## Cómo se probó
 
@@ -12,6 +18,10 @@
 ## Riesgo y cómo se revierte
 
 <!-- Los repos llaman por SHA: un cambio aquí no los afecta hasta que suban de versión. -->
+
+## Detalle técnico
+
+<!-- Opcional, al final: ids, comandos, salidas, configuración. Para quien revisa a fondo. -->
 
 ## Lista de verificación
 
