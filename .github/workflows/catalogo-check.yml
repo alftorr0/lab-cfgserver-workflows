@@ -25,7 +25,7 @@ concurrency:
 jobs:
   catalogo:
     name: Copia del catálogo de errores (errores.yml)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # El environment guarda la llave de la App (diseño D3).
     environment: catalogo
