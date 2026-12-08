@@ -3,6 +3,12 @@
 # (contexto job, workflows reutilizables), pero actionlint 1.7.12 aún no los
 # conoce. TODO(alfonso): quitar este ignore cuando Renovate traiga una versión
 # de actionlint que los reconozca.
+# Ubuntu 26.04 es GA en los runners de GitHub (también es ubuntu-latest), pero
+# actionlint 1.7.12 no conoce la etiqueta. Se declara aquí para que el check no la
+# rechace. TODO(alfonso): quitarla cuando una versión de actionlint la incluya.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
 paths:
   # Todos los workflows: desde la 2.1.0 cada job trae report-error en job.workflow_sha.
   .github/workflows/*.yml:

@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Corregido
+
+- 08/12/2026: `workflows-lint` acepta la etiqueta de runner `ubuntu-26.04`. GitHub ya la ofrece como imagen estable, pero actionlint 1.7.12 no la conoce y rechazaba el PR de Renovate que sube los workflows a esa imagen ([#31](https://github.com/alftorr0/lab-cfgserver-workflows/pull/31)).
+
 ## [2.1.0] - 08/12/2026
 
 ### Agregado
