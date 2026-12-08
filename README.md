@@ -23,6 +23,7 @@ Es público porque `lab-cfgserver-infra` es público, y GitHub no deja que un re
 | `.github/workflows/sync-config.yml` | Reutilizable. Copia `config/` del servicio al repo de propiedades y abre el PR 2 con la GitHub App `lab-cfgserver-sync` |
 | `.github/actions/report-error/` | Acción que explica en palabras simples por qué falló un job: publica una anotación con el código del catálogo de errores (`platform-runbooks`), qué revisar primero y el enlace a la ficha. `errores.yml` es la copia mínima del catálogo que lee, sin red ni token |
 | `.github/workflows/report-error-test.yml` | Propio de este repo. Prueba `report-error` con tres jobs que fallan a propósito. Termina en rojo por diseño y no es un check obligatorio |
+| `.github/workflows/catalogo-check.yml` | Propio de este repo. En cada PR compara `errores.yml` con el `catalogo.json` del último release de `platform-runbooks`, y revisa que todo código que usen los workflows esté en la copia. Lee el catálogo con un token de solo lectura de la GitHub App `platform-runbooks-reader` (environment `catalogo`) |
 | `scripts/validate_properties.py` | Lo usa `properties-validate`: revisa la estructura del repo de propiedades, la forma de las claves y que las carpetas de servicio solo cambien desde `sync/*` |
 | `config/yamllint.yml` | Reglas de yamllint para los repos de propiedades |
 | `.github/actionlint.yaml` | Ignora en actionlint `job.workflow_repository` y `job.workflow_sha`, que la versión 1.7.12 aún no conoce |

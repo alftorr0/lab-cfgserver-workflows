@@ -1,0 +1,104 @@
+# -----------------------------------------------------------------------------
+# Resumen:     comprueba que la copia del catálogo de errores siga igual al
+#              catálogo oficial.
+# Propósito:   que la acción report-error nunca explique una falla con un texto
+#              desactualizado ni emita un código que el catálogo no conoce.
+# Cómo encaja: corre en cada PR de este repo. Pide un token de solo lectura a la
+#              GitHub App platform-runbooks-reader, descarga catalogo.json del
+#              último release de platform-runbooks y lo compara con errores.yml
+#              y con los códigos que usan los workflows.
+# Referencias: spec platform-baselines, T15, criterio 5.5, diseño D2 y D3.
+# -----------------------------------------------------------------------------
+name: catalogo-check
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+concurrency:
+  group: catalogo-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  catalogo:
+    name: Copia del catálogo de errores (errores.yml)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # El environment guarda la llave de la App (diseño D3).
+    environment: catalogo
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Token de una hora, solo lectura y solo sobre platform-runbooks.
+      - name: Pedir un token de lectura del catálogo
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RUNBOOKS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RUNBOOKS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: platform-runbooks
+          permission-contents: read
+
+      - name: Descargar catalogo.json del último release
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          gh release download --repo "${GITHUB_REPOSITORY_OWNER}/platform-runbooks" \
+            --pattern catalogo.json --dir "$RUNNER_TEMP"
+          echo "Release: $(gh release view --repo "${GITHUB_REPOSITORY_OWNER}/platform-runbooks" --json tagName --jq .tagName)"
+
+      # Prueba temporal de T13: el mismo token no debe poder escribir. Se quita
+      # antes de integrar este PR.
+      - name: "Prueba temporal: el token no puede escribir"
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          status=$(gh api --method PUT "repos/${GITHUB_REPOSITORY_OWNER}/platform-runbooks/contents/prueba-escritura.txt" \
+            -f message="prueba" -f content="cHJ1ZWJh" --include 2>/dev/null | head -1 || true)
+          echo "Respuesta: $status"
+          if [[ "$status" == *" 403 "* || "$status" == *" 403"* ]]; then
+            echo "Escritura rechazada, como se esperaba."
+          else
+            echo "::error::La escritura no respondió 403: $status"
+            exit 1
+          fi
+
+      - name: Comparar errores.yml con el catálogo
+        run: |
+          set -euo pipefail
+          copia="$(yq -o=json '.' .github/actions/report-error/errores.yml)"
+          catalogo="$(cat "$RUNNER_TEMP/catalogo.json")"
+          # Cada código de la copia debe existir vigente en el catálogo, con el
+          # mismo título, resumen y pasos para revisar.
+          diferencias="$(jq -rn --argjson copia "$copia" --argjson cat "$catalogo" '
+            $copia[] as $e
+            | ($cat | map(select(.codigo == $e.codigo)) | first) as $o
+            | if $o == null then "\($e.codigo): no existe en el catálogo"
+              elif $o.estado != "vigente" then "\($e.codigo): el catálogo lo marca \($o.estado)"
+              else
+                ( ["titulo", "resumen", "revisar"][] as $k
+                  | select($e[$k] != $o[$k])
+                  | "\($e.codigo): \($k) distinto del catálogo" )
+              end')"
+          # Los códigos que emiten los workflows también deben estar en la copia.
+          codigos="$(grep -rhoE 'ERR-[A-Z]+-[0-9]{3}' .github/workflows | sort -u)"
+          for c in $codigos; do
+            if ! jq -e --arg c "$c" 'any(.[]; .codigo == $c)' <<<"$copia" >/dev/null; then
+              diferencias+=$'\n'"$c: lo usa un workflow y no está en errores.yml"
+            fi
+          done
+          diferencias="$(sed '/^$/d' <<<"$diferencias")"
+          if [[ -n "$diferencias" ]]; then
+            while IFS= read -r d; do echo "::error title=errores.yml no coincide con el catálogo::$d"; done <<<"$diferencias"
+            exit 1
+          fi
+          echo "errores.yml coincide con el catálogo ($(jq length <<<"$copia") códigos)."
