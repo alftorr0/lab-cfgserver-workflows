@@ -4,6 +4,7 @@ Cómo escribir este PR (std-git-repo-structure R12):
 - La primera vez que uses un término técnico o un código interno (pipeline, P13, R12), explícalo en pocas palabras y agrégalo a Terminología.
 - Primero el beneficio para el equipo o el negocio; al final, el hallazgo, la regla o el ticket que cierra.
 - Frases completas, con conectores. Nada de telegramas ni de listas de comandos en las primeras secciones.
+- Nada abstracto: si dices "acción manual" o "control humano", di quién hace qué, dónde y en qué momento.
 - Ninguna sección se omite. Si no aplica, escribe "Sin impacto" o "No aplica", según lo que cuentes, y una línea con el porqué. En la lista de verificación, cada punto que no aplica lleva su porqué.
 -->
 
@@ -14,6 +15,10 @@ Cómo escribir este PR (std-git-repo-structure R12):
 ## 2. Control de cambios
 
 <!-- Lo concreto: qué automatización cambia y cómo se comporta distinto. Nombra las cosas por lo que son antes que por su archivo. -->
+
+<!-- Si el cambio toca componentes (capas, servicios, recursos), explica qué hay en cada uno y qué servicios de la nube usa.
+     Si cambia lo que una persona debe hacer, escribe "Qué tendrás que hacer": los pasos, dónde y en qué orden.
+     Si cambia un flujo, agrega la secuencia de ejecución: un diagrama mermaid (sequenceDiagram) o pasos numerados. -->
 
 ## 3. Valor que aporta
 
@@ -37,7 +42,9 @@ Cómo escribir este PR (std-git-repo-structure R12):
 
 ## 8. Evidencia de validación
 
-<!-- Qué se comprobó y con qué resultado, con el enlace a la corrida o la captura. Marca lo que aplica. -->
+<!-- Qué se comprobó y con qué resultado, con el enlace a la corrida o la captura.
+     Las casillas las marca quien abre el PR, antes de pedir la revisión: [x] es comprobado, o no aplica con su porqué.
+     Una casilla vacía es una prueba pendiente: di por qué no se hizo y cuándo se hará. Solo se integra con una casilla vacía si la prueba es posterior al merge y está declarada. -->
 
 - [ ] `actionlint` y `zizmor` sin hallazgos (job `workflows-lint`)
 - [ ] Probado desde un repo que lo llama, o explicado por qué no aplica
@@ -58,7 +65,8 @@ Cómo escribir este PR (std-git-repo-structure R12):
 
 ## 12. Terminología
 
-<!-- Cada término técnico o sigla que aparece en este PR, explicado en una línea y en lenguaje natural: qué es y para qué sirve aquí. Ejemplo: "Environment: una zona de GitHub con reglas propias; aquí define desde qué rama se puede publicar". -->
+<!-- Todo término técnico, sigla, archivo, parámetro, versión o permiso que aparezca en cualquier sección, incluido el Detalle técnico, explicado en una línea y en lenguaje natural: qué es y para qué sirve en este PR.
+     Ejemplo: "actions: read: permiso para leer otras corridas de este repositorio; aquí, para descargar la huella del plan revisado". -->
 
 | Término | Qué significa en este PR |
 |---|---|
