@@ -1,7 +1,7 @@
 <!--
 Cómo escribir este PR (std-git-repo-structure R12):
 - Escribe para alguien de negocio, producto o soporte. Si no lo entendería sin pedir contexto, reescribe.
-- La primera vez que uses un término técnico o un código interno (pipeline, P13, R12), explícalo en pocas palabras y agrégalo a Terminología.
+- La primera vez que uses un término técnico o un código interno (pipeline, [P13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/docs/pruebas/casos/P13-skill-microservice-compliance.md), R12), explícalo en pocas palabras y agrégalo a Terminología.
 - Primero el beneficio para el equipo o el negocio; al final, el hallazgo, la regla o el ticket que cierra.
 - Frases completas, con conectores. Nada de telegramas ni de listas de comandos en las primeras secciones.
 - Nada abstracto: si dices "acción manual" o "control humano", di quién hace qué, dónde y en qué momento.

@@ -7,7 +7,7 @@
 # Cómo encaja: lo ejecuta action.yml. Lee errores.yml (copia mínima del
 #              catálogo de platform-runbooks) y escribe una anotación, el
 #              resumen del job y la salida code.
-# Referencias: spec platform-baselines, diseño D4, C3 y Manejo de Errores.
+# Referencias: https://github.com/alftorr0/lab-cfgserver-workflows/pull/46; regla R19 de github-actions.
 # -----------------------------------------------------------------------------
 set -uo pipefail
 
@@ -57,7 +57,7 @@ titulo="$(jq -r '.titulo // "Falla no tipificada"' <<<"$entry")"
 resumen="$(jq -r '.resumen // "El detalle está en el log del paso que falló."' <<<"$entry")"
 ficha="${RUNBOOKS_URL%/}/${code}.md"
 
-# Una sola anotación por job (criterio 5.4).
+# Una sola anotación por job.
 echo "::error title=$(escape_prop "$code · $titulo")::$(escape_data "$resumen")"
 
 {

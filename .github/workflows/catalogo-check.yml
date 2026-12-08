@@ -7,7 +7,7 @@
 #              GitHub App platform-runbooks-reader, descarga catalogo.json del
 #              último release de platform-runbooks y lo compara con errores.yml
 #              y con los códigos que usan los workflows.
-# Referencias: spec platform-baselines, T15, criterio 5.5, diseño D2 y D3.
+# Referencias: https://github.com/alftorr0/lab-cfgserver-workflows/pull/47.
 # -----------------------------------------------------------------------------
 name: catalogo-check
 
