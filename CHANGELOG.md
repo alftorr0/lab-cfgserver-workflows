@@ -6,6 +6,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ### Agregado
 
+- 08/12/2026: los nueve workflows reutilizables explican sus fallas con `report-error`. Cada job termina con dos pasos que solo corren si falló: traen la acción del mismo commit del workflow y publican una anotación con el código del catálogo de errores y el enlace a su ficha. Códigos por paso: credenciales de AWS `ERR-OIDC-001`, gitleaks `ERR-SEC-001`, tflint y trivy `ERR-LINT-001`, huella aprobada que no se puede descargar `ERR-TF-002`. Cualquier otra falla sale como `ERR-GEN-000`.
+
+### Cambiado
+
+- 08/12/2026: en `terraform-deploy`, la comparación con el plan aprobado deja su propio código: `ERR-TF-002` si falta `approved-run-id` o la corrida es de otro commit, y `ERR-TF-001` si el plan cambió. Ya no publica su propia anotación: la publica `report-error`, para que haya una sola por falla. El detalle sigue en el log del paso.
+
+### Agregado
+
 - 08/12/2026: acción `report-error`. Cuando un job falla, publica una sola anotación con el código del catálogo de errores, su título y su resumen, y escribe en el resumen del job qué revisar primero y el enlace a la ficha de `platform-runbooks`. Resuelve el código en este orden: el que dejó el paso en `ERR_CODE`, el mapa `step-codes` o `ERR-GEN-000`. No lee el catálogo durante la corrida: usa su copia `errores.yml`. Todavía no la llama ningún workflow reutilizable.
 - 08/12/2026: check `catalogo-check` en los PR de este repo. Falla si `errores.yml` tiene un código que no existe o no está vigente en el catálogo de `platform-runbooks`, si su título, resumen o pasos difieren, o si un workflow usa un código que no está en la copia.
 
