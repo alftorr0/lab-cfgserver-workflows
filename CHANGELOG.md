@@ -27,7 +27,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 ### Cambiado
 
 - 08/12/2026: `image-build` e `image-promote` corren en el environment `ecr-push` del repo que llama (entrada `environment`). El rol de OIDC de ECR pasa a confiar en ese environment y no en la rama: la regla del environment (rama `develop`, tags `v*`) decide desde dónde se publica. Los repos que llaman deben tener el environment creado.
-- 06/12/2026: las descripciones de `sync-config` y `terraform-deploy` ya no mencionan el escenario `priv`, retirado en el laboratorio (ADR-024). Sin cambio de comportamiento.
+- 06/12/2026: las descripciones de `sync-config` y `terraform-deploy` ya no mencionan el escenario `priv`, retirado en el laboratorio ([ADR-024](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/docs/decisiones/bitacora-decisiones-devops.md#adr-024)). Sin cambio de comportamiento.
 
 ## [1.8.0] - 06/12/2026
 
@@ -51,25 +51,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ### Agregado
 
-- 05/12/2026: `sync-config`. Copia `config/` del servicio a su carpeta en el repo de propiedades (copia exacta, con borrados), crea la rama `sync/<servicio>-<sha>` y abre el PR 2 hacia `main`, con un token temporal de la GitHub App `lab-cfgserver-sync` limitado a ese repo. Sin cambios, no abre PR (T13).
+- 05/12/2026: `sync-config`. Copia `config/` del servicio a su carpeta en el repo de propiedades (copia exacta, con borrados), crea la rama `sync/<servicio>-<sha>` y abre el PR 2 hacia `main`, con un token temporal de la GitHub App `lab-cfgserver-sync` limitado a ese repo. Sin cambios, no abre PR ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).
 
 ## [1.5.0] - 05/12/2026
 
 ### Agregado
 
-- 05/12/2026: `image-promote`. Al publicar el tag `vX.Y.Z` en el merge de develop a main, agrega ese tag a la imagen que `image-build` dejó con el SHA corto del último commit de develop, copiando el manifiesto: mismo digest, sin reconstruir. Sin `promote-role` (antes de H1) solo informa (T13).
+- 05/12/2026: `image-promote`. Al publicar el tag `vX.Y.Z` en el merge de develop a main, agrega ese tag a la imagen que `image-build` dejó con el SHA corto del último commit de develop, copiando el manifiesto: mismo digest, sin reconstruir. Sin `promote-role` (antes de H1) solo informa ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).
 
 ## [1.4.0] - 05/12/2026
 
 ### Agregado
 
-- 05/12/2026: `image-build`. Construye la imagen con `buildx`, SBOM y procedencia, con BuildKit y el generador del SBOM fijados por digest. Sin `push-role` (antes de H1) construye y descarta; con `push-role` entra por OIDC y publica en ECR con el SHA corto como tag (T13).
+- 05/12/2026: `image-build`. Construye la imagen con `buildx`, SBOM y procedencia, con BuildKit y el generador del SBOM fijados por digest. Sin `push-role` (antes de H1) construye y descarta; con `push-role` entra por OIDC y publica en ECR con el SHA corto como tag ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).
 
 ## [1.3.0] - 05/12/2026
 
 ### Agregado
 
-- 05/12/2026: `java-ci` (build de Docker con las pruebas dentro y la imagen como artefacto de un día), `vuln-scan` (Trivy sobre esa imagen: falla con CRITICAL con parche) y `secret-scan` (gitleaks sobre todo el historial). Un job por herramienta (T13).
+- 05/12/2026: `java-ci` (build de Docker con las pruebas dentro y la imagen como artefacto de un día), `vuln-scan` (Trivy sobre esa imagen: falla con CRITICAL con parche) y `secret-scan` (gitleaks sobre todo el historial). Un job por herramienta ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).
 
 ## [1.2.1] - 05/12/2026
 
@@ -81,16 +81,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ### Agregado
 
-- 05/12/2026: `terraform-deploy` con tres jobs: `plan` (rol de solo lectura, resumen en la ejecución y plan como artefacto de un día), `apply` del mismo plan tras la aprobación en el environment y `seed` de los datos de ejemplo con un rol propio (T13).
+- 05/12/2026: `terraform-deploy` con tres jobs: `plan` (rol de solo lectura, resumen en la ejecución y plan como artefacto de un día), `apply` del mismo plan tras la aprobación en el environment y `seed` de los datos de ejemplo con un rol propio ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).
 
 ## [1.1.0] - 05/12/2026
 
 ### Agregado
 
-- 05/12/2026: `properties-validate` con cuatro jobs: sintaxis (yamllint), estructura y claves (`scripts/validate_properties.py`), secretos (gitleaks y `{cipher}`) y origen de los cambios en carpetas de servicio (solo desde `sync/*`). Configuración de yamllint en `config/yamllint.yml` (T13).
+- 05/12/2026: `properties-validate` con cuatro jobs: sintaxis (yamllint), estructura y claves (`scripts/validate_properties.py`), secretos (gitleaks y `{cipher}`) y origen de los cambios en carpetas de servicio (solo desde `sync/*`). Configuración de yamllint en `config/yamllint.yml` ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).
 
 ## [1.0.0] - 05/12/2026
 
 ### Agregado
 
-- 03/12/2026: `terraform-validate` (jobs `terraform`, `tflint` y `trivy`), `workflows-lint` (actionlint y zizmor sobre este repo) y la configuración común de Renovate en `renovate/default.json` (T13).
+- 03/12/2026: `terraform-validate` (jobs `terraform`, `tflint` y `trivy`), `workflows-lint` (actionlint y zizmor sobre este repo) y la configuración común de Renovate en `renovate/default.json` ([T13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/specs/tasks.md)).

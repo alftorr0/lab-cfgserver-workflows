@@ -5,7 +5,7 @@
 # Cómo encaja: es el último paso de cada job de los workflows reutilizables, con
 #              if: failure() y continue-on-error: true. El workflow la trae con
 #              actions/checkout en job.workflow_sha a .tools (ADR-013).
-# Referencias: spec platform-baselines, diseño D2, D4, D5 y C3.
+# Referencias: https://github.com/alftorr0/lab-cfgserver-workflows/pull/46; regla R19 de github-actions.
 # -----------------------------------------------------------------------------
 name: report-error
 description: Publica una anotación con el código de error del catálogo y escribe en el resumen del job qué falló y qué revisar.

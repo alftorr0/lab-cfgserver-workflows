@@ -6,7 +6,7 @@
 # Cómo encaja: corre solo en los PR que tocan la acción o este archivo, y a mano.
 #              Termina en rojo por diseño: lo que se revisa son las anotaciones y
 #              el resumen de cada job. No es un check obligatorio.
-# Referencias: spec platform-baselines, T14, criterios 5.1 a 5.4 y 5.6.
+# Referencias: https://github.com/alftorr0/lab-cfgserver-workflows/pull/46.
 # -----------------------------------------------------------------------------
 name: report-error-test
 
