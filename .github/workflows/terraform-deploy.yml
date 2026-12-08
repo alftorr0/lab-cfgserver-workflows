@@ -89,6 +89,7 @@ jobs:
           persist-credentials: false
 
       - name: Obtener credenciales temporales de solo lectura (OIDC)
+        id: credenciales
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ inputs.plan-role }}
@@ -159,6 +160,7 @@ jobs:
           if-no-files-found: error
 
       - name: Descargar la huella aprobada
+        id: huella-aprobada
         if: inputs.mode == 'apply'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -174,12 +176,15 @@ jobs:
         env:
           APPROVED: ${{ inputs.approved-run-id }}
         run: |
-          if [ -z "$APPROVED" ]; then echo "::error::mode=apply necesita approved-run-id."; exit 1; fi
+          # Código explícito para report-error (ERR_CODE); el detalle queda en el log.
+          if [ -z "$APPROVED" ]; then echo "mode=apply necesita approved-run-id."; echo "ERR_CODE=ERR-TF-002" >> "$GITHUB_ENV"; exit 1; fi
           if [ "$(cat aprobada/commit)" != "$GITHUB_SHA" ]; then
-            echo "::error::La corrida $APPROVED es de otro commit. Revisa el plan de esta corrida y lánzala de nuevo con su id."; exit 1
+            echo "La corrida $APPROVED es de otro commit. Revisa el plan de esta corrida y lánzala de nuevo con su id."
+            echo "ERR_CODE=ERR-TF-002" >> "$GITHUB_ENV"; exit 1
           fi
           if ! cmp -s aprobada/sha256 huella/sha256; then
-            echo "::error::El plan cambió desde la corrida $APPROVED. Revisa el plan de esta corrida y lánzala de nuevo con su id."; exit 1
+            echo "El plan cambió desde la corrida $APPROVED. Revisa el plan de esta corrida y lánzala de nuevo con su id."
+            echo "ERR_CODE=ERR-TF-001" >> "$GITHUB_ENV"; exit 1
           fi
           echo "Plan idéntico al de la corrida $APPROVED." >> "$GITHUB_STEP_SUMMARY"
 
@@ -194,6 +199,29 @@ jobs:
           if-no-files-found: error
 
   # Aplica el plan de esta corrida, ya comparado con el aprobado.
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            credenciales=ERR-OIDC-001
+            huella-aprobada=ERR-TF-002
   apply:
     name: Apply (${{ inputs.layer }}, ${{ inputs.scenario }})
     needs: plan
@@ -217,6 +245,7 @@ jobs:
           path: ${{ inputs.layer }}
 
       - name: Obtener credenciales temporales de escritura (OIDC)
+        id: credenciales
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ inputs.apply-role }}
@@ -238,6 +267,28 @@ jobs:
             "$TERRAFORM_IMAGE" apply -input=false plan.tfplan
 
   # Rol propio: el que cambia infraestructura no escribe datos (R15).
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            credenciales=ERR-OIDC-001
   seed:
     name: Datos de ejemplo (${{ inputs.scenario }})
     needs: [plan, apply]
@@ -258,6 +309,7 @@ jobs:
           persist-credentials: false
 
       - name: Obtener credenciales temporales de carga de datos (OIDC)
+        id: credenciales
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ inputs.seed-role }}
@@ -269,3 +321,25 @@ jobs:
         env:
           SCENARIO: ${{ inputs.scenario }}
         run: ./scripts/sembrar-datos.ps1 -Scenario $env:SCENARIO
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            credenciales=ERR-OIDC-001

@@ -1,0 +1,112 @@
+# -----------------------------------------------------------------------------
+# Resumen:     prueba la acción report-error con tres jobs que fallan a propósito.
+# Propósito:   comprobar, antes de conectarla a los workflows reutilizables, que
+#              cada falla se explica con el código correcto: uno explícito, uno
+#              por mapa de pasos y uno sin mapa (ERR-GEN-000).
+# Cómo encaja: corre solo en los PR que tocan la acción o este archivo, y a mano.
+#              Termina en rojo por diseño: lo que se revisa son las anotaciones y
+#              el resumen de cada job. No es un check obligatorio.
+# Referencias: spec platform-baselines, T14, criterios 5.1 a 5.4 y 5.6.
+# -----------------------------------------------------------------------------
+name: report-error-test
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - ".github/actions/report-error/**"
+      - ".github/workflows/report-error-test.yml"
+  workflow_dispatch:
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+concurrency:
+  group: report-error-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  explicito:
+    name: Falla con código explícito (espera ERR-TF-001)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar la acción
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      # Simula la comparación de huella: sabe qué pasó y deja el código.
+      - name: Comparar con el plan aprobado (simulado)
+        id: comparar
+        run: |
+          echo "ERR_CODE=ERR-TF-001" >> "$GITHUB_ENV"
+          echo "La huella no coincide (simulado)."
+          exit 1
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+
+  mapa:
+    name: Falla resuelta por mapa (espera ERR-OIDC-001)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar la acción
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Obtener credenciales de AWS (simulado)
+        id: credenciales
+        run: |
+          echo "Not authorized to perform sts:AssumeRoleWithWebIdentity (simulado)."
+          exit 1
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            credenciales=ERR-OIDC-001
+            plan=ERR-TF-001
+
+  sin-mapa:
+    name: Falla sin código (espera ERR-GEN-000)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar la acción
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Paso sin código en el mapa (simulado)
+        id: otro
+        run: |
+          echo "Error inesperado (simulado)."
+          exit 1
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            credenciales=ERR-OIDC-001

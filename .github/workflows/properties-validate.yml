@@ -59,6 +59,26 @@ jobs:
         run: |
           git ls-files -z '*.yml' '*.yaml' ':!:.github/'             | xargs -0 --no-run-if-empty pipx run "yamllint==$YAMLLINT_VERSION" --strict -c .tools/config/yamllint.yml
 
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+
   structure:
     name: Estructura y claves (validate_properties)
     runs-on: ubuntu-24.04
@@ -92,6 +112,26 @@ jobs:
           .venv/bin/python .tools/scripts/validate_properties.py check --root props \
             --services $SERVICES --profiles $PROFILES
 
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+
   secrets:
     name: Secretos (gitleaks)
     runs-on: ubuntu-24.04
@@ -113,7 +153,30 @@ jobs:
           fi
 
       - name: Ejecutar gitleaks
+        id: gitleaks
         run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" dir /repo --redact --no-banner
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            gitleaks=ERR-SEC-001
 
   origin:
     name: Origen del cambio (sync/*)
@@ -146,3 +209,23 @@ jobs:
         run: |
           git -C props diff --name-only "$BASE_SHA...HEAD" > changed.txt
           python3 .tools/scripts/validate_properties.py origin --head-ref "$HEAD_REF" --changed-files changed.txt
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}

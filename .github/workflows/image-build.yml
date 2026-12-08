@@ -83,6 +83,7 @@ jobs:
         run: docker buildx create --name lab --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE" --use
 
       - name: Obtener credenciales temporales de push a ECR (OIDC)
+        id: credenciales
         if: inputs.push-role != ''
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -136,3 +137,25 @@ jobs:
           else
             echo "Imagen de $SERVICE construida con SBOM y procedencia, sin publicar: no hay rol de push (antes de H1)." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # Si el job falló, explica la falla con un código del catálogo de errores.
+      # La acción se trae del mismo commit que este workflow (ADR-013).
+      - name: Descargar la acción de errores
+        if: failure()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: .github/actions
+
+      - name: Explicar la falla
+        if: failure()
+        continue-on-error: true
+        uses: ./.tools/.github/actions/report-error
+        with:
+          steps: ${{ toJSON(steps) }}
+          step-codes: |
+            credenciales=ERR-OIDC-001
