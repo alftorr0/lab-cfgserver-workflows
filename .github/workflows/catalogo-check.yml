@@ -86,3 +86,43 @@ jobs:
             exit 1
           fi
           echo "errores.yml coincide con el catálogo ($(jq length <<<"$copia") códigos)."
+
+  terminologia:
+    name: Copia del mapa de terminología (terminos.yml)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    # La misma App y el mismo environment que el catálogo de errores.
+    environment: catalogo
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Token de una hora, solo lectura y solo sobre platform-baselines.
+      - name: Pedir un token de lectura de las líneas base
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RUNBOOKS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RUNBOOKS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: platform-baselines
+          permission-contents: read
+
+      - name: Comparar terminos.yml con el último release de platform-baselines
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY_OWNER}/platform-baselines"
+          tag="$(gh release view --repo "$repo" --json tagName --jq .tagName)"
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$repo/contents/terminologia/terminos.yml?ref=$tag" > "$RUNNER_TEMP/terminos.yml"
+          if ! diff -u "$RUNNER_TEMP/terminos.yml" terminologia/terminos.yml; then
+            echo "::error title=terminos.yml no coincide con platform-baselines $tag::Actualiza la copia con un PR."
+            exit 1
+          fi
+          echo "terminos.yml coincide con platform-baselines $tag."

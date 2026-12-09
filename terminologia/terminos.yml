@@ -1,0 +1,229 @@
+# -----------------------------------------------------------------------------
+# Resumen:     mapa de terminología común de los estándares y los PR.
+# Propósito:   que un término técnico signifique lo mismo en todos los PR y
+#              documentos, y que ninguno quede sin explicar en la sección 13 de
+#              un PR (git-repo-structure R12).
+# Cómo encaja: docs_lint.py valida el formato y que no haya términos ni
+#              variantes repetidos. Un check de PR busca cada término y sus
+#              variantes en el cuerpo del PR y exige que estén en la tabla.
+# Formato:     una entrada por término, con estas cuatro claves y en este orden:
+#              termino, variantes (lista entre corchetes, puede ser []),
+#              definicion (una línea) y dominio (git, github, aws, terraform,
+#              docs, errores o general).
+# -----------------------------------------------------------------------------
+- termino: Repositorio
+  variantes: [repo, repos, repositorios]
+  definicion: Una carpeta de proyecto con todo su historial de cambios.
+  dominio: git
+- termino: Rama
+  variantes: [ramas, branch, branches]
+  definicion: Una línea de trabajo paralela, para cambiar cosas sin tocar la versión estable.
+  dominio: git
+- termino: Commit
+  variantes: [commits]
+  definicion: Una foto de los cambios, con un mensaje que explica el porqué.
+  dominio: git
+- termino: Pull request
+  variantes: [PR, PRs, pull requests]
+  definicion: La solicitud para integrar una rama en otra, que abre una conversación de revisión.
+  dominio: git
+- termino: Merge
+  variantes: [merge commit]
+  definicion: Integrar de verdad los cambios de una rama en otra.
+  dominio: git
+- termino: Squash
+  variantes: []
+  definicion: Un tipo de merge que junta todos los commits de la rama en uno solo.
+  dominio: git
+- termino: Rollback
+  variantes: [revertir]
+  definicion: Deshacer un cambio integrado con un commit inverso o volviendo a la versión anterior.
+  dominio: git
+- termino: Tag
+  variantes: [tags]
+  definicion: Una etiqueta que marca una versión concreta, por ejemplo v1.2.0.
+  dominio: git
+- termino: Release
+  variantes: [releases]
+  definicion: Una versión publicada en GitHub, con sus notas y archivos adjuntos.
+  dominio: github
+- termino: SemVer
+  variantes: [versionado semántico]
+  definicion: Numerar las versiones como MAYOR.MENOR.PARCHE según el tipo de cambio.
+  dominio: git
+- termino: SHA
+  variantes: []
+  definicion: El identificador exacto de un commit, que fija una versión sin que nadie la pueda mover.
+  dominio: git
+- termino: CHANGELOG
+  variantes: [CHANGELOG.md]
+  definicion: El historial de cambios del repo, versión por versión.
+  dominio: docs
+- termino: README
+  variantes: [README.md]
+  definicion: La puerta de entrada del repo, que dice qué es y cómo se usa.
+  dominio: docs
+- termino: CODEOWNERS
+  variantes: []
+  definicion: El archivo que dice quién debe revisar cada carpeta del repo.
+  dominio: github
+- termino: Ruleset
+  variantes: [rulesets]
+  definicion: Las reglas de protección de una rama, como PR obligatorio y checks en verde.
+  dominio: github
+- termino: Check
+  variantes: [checks, check obligatorio, checks obligatorios]
+  definicion: Una verificación automática del PR; si es obligatoria, debe estar en verde para integrar.
+  dominio: github
+- termino: Workflow
+  variantes: [workflows]
+  definicion: Un archivo YAML de .github/workflows que describe una automatización de GitHub Actions.
+  dominio: github
+- termino: Workflow reutilizable
+  variantes: [workflows reutilizables, workflow_call]
+  definicion: Un workflow central que otros repos llaman como si fuera una función.
+  dominio: github
+- termino: Job
+  variantes: [jobs]
+  definicion: Un grupo de pasos que corre en su propia máquina.
+  dominio: github
+- termino: Runner
+  variantes: [runners]
+  definicion: La máquina temporal donde corre un job; GitHub la crea y la destruye al terminar.
+  dominio: github
+- termino: Acción
+  variantes: [acciones, action]
+  definicion: Código reutilizable que un paso llama con uses.
+  dominio: github
+- termino: Environment
+  variantes: [environments]
+  definicion: Un ambiente de GitHub con reglas propias, secretos y variables para ciertos jobs.
+  dominio: github
+- termino: Secret
+  variantes: [secrets, secreto, secretos]
+  definicion: Un valor cifrado, como una clave, que nunca se muestra ni se guarda en el código.
+  dominio: general
+- termino: GitHub App
+  variantes: [App]
+  definicion: Una identidad de GitHub con permisos propios, distinta de una persona.
+  dominio: github
+- termino: Token
+  variantes: [tokens, GITHUB_TOKEN]
+  definicion: Una credencial temporal que vence sola.
+  dominio: general
+- termino: Anotación
+  variantes: [anotaciones]
+  definicion: El mensaje destacado que GitHub muestra en una corrida y en el PR.
+  dominio: github
+- termino: Artefacto
+  variantes: [artefactos]
+  definicion: Un archivo que un job guarda al terminar, descargable desde la corrida y con vencimiento.
+  dominio: github
+- termino: actionlint
+  variantes: []
+  definicion: Revisor de sintaxis y errores comunes de los workflows.
+  dominio: github
+- termino: zizmor
+  variantes: []
+  definicion: Revisor de seguridad de los workflows.
+  dominio: github
+- termino: gitleaks
+  variantes: []
+  definicion: Buscador de secretos en el código y en el historial.
+  dominio: general
+- termino: Renovate
+  variantes: []
+  definicion: Una GitHub App que abre PR cuando sale una versión nueva de una dependencia.
+  dominio: github
+- termino: OIDC
+  variantes: []
+  definicion: El mecanismo por el que un pipeline obtiene credenciales temporales de la nube sin llaves guardadas.
+  dominio: aws
+- termino: Trust policy
+  variantes: []
+  definicion: La parte de un rol de la nube que dice quién puede asumirlo.
+  dominio: aws
+- termino: Pipeline
+  variantes: [pipelines]
+  definicion: La secuencia automática que construye, prueba y despliega un cambio.
+  dominio: general
+- termino: CI
+  variantes: [CI/CD]
+  definicion: La verificación automática de cada cambio antes de integrarlo.
+  dominio: general
+- termino: Terraform
+  variantes: []
+  definicion: La herramienta que describe la infraestructura en archivos de texto y la crea.
+  dominio: terraform
+- termino: Plan
+  variantes: [terraform plan]
+  definicion: La lista de cambios que Terraform haría en la nube, para revisarla antes de aplicar.
+  dominio: terraform
+- termino: Apply
+  variantes: [terraform apply]
+  definicion: El paso que ejecuta en la nube los cambios del plan.
+  dominio: terraform
+- termino: Huella del plan
+  variantes: [huella]
+  definicion: El resumen exacto de los cambios de un plan, para comprobar que se aplica lo que se revisó.
+  dominio: terraform
+- termino: tflint
+  variantes: []
+  definicion: Revisor de buenas prácticas de Terraform.
+  dominio: terraform
+- termino: Trivy
+  variantes: [trivy config, trivy image]
+  definicion: Escáner de vulnerabilidades de imágenes y de problemas de seguridad en la infraestructura.
+  dominio: general
+- termino: Catálogo de errores
+  variantes: [catalogo.yml, catalogo.json]
+  definicion: La lista oficial de códigos de error con su título, su resumen y qué revisar.
+  dominio: errores
+- termino: Código de error
+  variantes: [códigos de error]
+  definicion: El identificador permanente de un tipo de falla, como ERR-OIDC-001.
+  dominio: errores
+- termino: Ficha
+  variantes: [fichas]
+  definicion: La página que explica un código de error y cómo resolverlo.
+  dominio: errores
+- termino: report-error
+  variantes: []
+  definicion: La acción que explica en palabras simples por qué falló un job, con un código del catálogo.
+  dominio: errores
+- termino: Runbook
+  variantes: [runbooks]
+  definicion: Una guía paso a paso para operar o resolver una situación conocida.
+  dominio: errores
+- termino: Mermaid
+  variantes: [sequenceDiagram]
+  definicion: El lenguaje de diagramas que GitHub dibuja dentro de un texto.
+  dominio: docs
+- termino: autonumber
+  variantes: []
+  definicion: La opción de mermaid que numera cada mensaje del diagrama de secuencia.
+  dominio: docs
+- termino: alt
+  variantes: [else]
+  definicion: El bloque de un diagrama de secuencia que muestra caminos alternativos según una condición.
+  dominio: docs
+- termino: FinOps
+  variantes: []
+  definicion: La disciplina de entender y controlar los costos de la nube.
+  dominio: general
+- termino: SecOps
+  variantes: []
+  definicion: La mirada de seguridad de un cambio: permisos, secretos, exposición y datos.
+  dominio: general
+- termino: SysOps
+  variantes: []
+  definicion: La mirada de operación de un cambio: gobierno, despliegue y monitoreo.
+  dominio: general
+- termino: Spec
+  variantes: [specs]
+  definicion: La especificación de un trabajo, con requerimientos, diseño y tareas.
+  dominio: docs
+- termino: ADR
+  variantes: []
+  definicion: El registro de una decisión de arquitectura, con su contexto y su porqué.
+  dominio: docs
