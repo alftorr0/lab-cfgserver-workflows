@@ -1,0 +1,29 @@
+# -----------------------------------------------------------------------------
+# Resumen:     aplica pr-terminology a los PR de este mismo repo.
+# Propósito:   que los PR de los workflows centrales cumplan la misma regla de
+#              terminología que exigen a los demás repos.
+# Cómo encaja: llama al workflow reutilizable de este repo. Los demás repos lo
+#              llaman desde su ci.yml con la etiqueta de versión.
+# Referencias: git-repo-structure R12
+#              (https://github.com/alftorr0/platform-baselines/blob/main/git/git-repo-structure.md).
+# -----------------------------------------------------------------------------
+name: terminologia
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, edited, synchronize, reopened]
+
+# Sin permisos por defecto: el workflow llamado pide solo lo que usa (R01).
+permissions: {}
+
+concurrency:
+  group: terminologia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terminologia:
+    name: Terminología
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pr-terminology.yml

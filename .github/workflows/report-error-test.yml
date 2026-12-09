@@ -6,7 +6,7 @@
 # Cómo encaja: corre solo en los PR que tocan la acción o este archivo, y a mano.
 #              Termina en rojo por diseño: lo que se revisa son las anotaciones y
 #              el resumen de cada job. No es un check obligatorio.
-# Referencias: spec platform-baselines, T14, criterios 5.1 a 5.4 y 5.6.
+# Referencias: https://github.com/alftorr0/lab-cfgserver-workflows/pull/46.
 # -----------------------------------------------------------------------------
 name: report-error-test
 
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   explicito:
     name: Falla con código explícito (espera ERR-TF-001)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -56,7 +56,7 @@ jobs:
 
   mapa:
     name: Falla resuelta por mapa (espera ERR-OIDC-001)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -85,7 +85,7 @@ jobs:
 
   sin-mapa:
     name: Falla sin código (espera ERR-GEN-000)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read

@@ -35,7 +35,7 @@ env:
 jobs:
   syntax:
     name: Sintaxis (yamllint)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -81,7 +81,7 @@ jobs:
 
   structure:
     name: Estructura y claves (validate_properties)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -134,7 +134,7 @@ jobs:
 
   secrets:
     name: Secretos (gitleaks)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -180,7 +180,7 @@ jobs:
 
   origin:
     name: Origen del cambio (sync/*)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
