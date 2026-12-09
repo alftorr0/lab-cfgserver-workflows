@@ -4,9 +4,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [2.2.0] - 09/12/2026
+
 ### Agregado
 
 - 08/12/2026: workflow reutilizable `pr-terminology`, que falla si un término del mapa de terminología aparece en el cuerpo de un PR y no está en la sección 13, con su script `scripts/pr_terminology.py` y la copia del mapa `terminologia/terminos.yml`. `terminologia.yml` lo aplica a este repo, y `catalogo-check` suma un job que compara la copia con el último release de [platform-baselines](https://github.com/alftorr0/platform-baselines). [#53](https://github.com/alftorr0/lab-cfgserver-workflows/pull/53).
+
+### Cambiado
+
+- 09/12/2026: la plantilla de PR toma la estructura común de [platform-baselines](https://github.com/alftorr0/platform-baselines/blob/main/.github/pull_request_template.md): diagrama de secuencia con `autonumber` y su configuración de espacio, terminología en tres columnas apoyada en el mapa, roles en lugar de nombres, referencias con enlace y códigos del catálogo de errores en la sección 10. Las secciones 2, 9 y 12, propias de este repo, no cambian.
 
 ### Corregido
 

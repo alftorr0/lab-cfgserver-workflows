@@ -1,10 +1,12 @@
 <!--
-Cómo escribir este PR (std-git-repo-structure R12):
+Cómo escribir este PR (git-repo-structure R12):
 - Escribe para alguien de negocio, producto o soporte. Si no lo entendería sin pedir contexto, reescribe.
-- La primera vez que uses un término técnico o un código interno (pipeline, [P13](https://github.com/alftorr0/lab-cfgserver-docs/blob/main/docs/pruebas/casos/P13-skill-microservice-compliance.md), R12), explícalo en pocas palabras y agrégalo a Terminología.
+- La primera vez que uses un término técnico o un código interno (pipeline, P13, R12), explícalo en pocas palabras y agrégalo a Terminología.
 - Primero el beneficio para el equipo o el negocio; al final, el hallazgo, la regla o el ticket que cierra.
 - Frases completas, con conectores. Nada de telegramas ni de listas de comandos en las primeras secciones.
 - Nada abstracto: si dices "acción manual" o "control humano", di quién hace qué, dónde y en qué momento.
+- Las personas se nombran por su rol (responsable del repo, autor del PR, revisor), nunca por su nombre: el repo es transversal. Las herramientas sí se nombran (GitHub, Terraform, Claude).
+- Toda referencia (PR, regla, decisión, prueba) lleva su enlace. Un id que solo existe en un documento local no se escribe: enlaza el PR o el documento publicado. Las fuentes externas van al final, en "Referencias" (git-repo-structure R19).
 - Ninguna sección se omite. Si no aplica, escribe "Sin impacto" o "No aplica", según lo que cuentes, y una línea con el porqué. En la lista de verificación, cada punto que no aplica lleva su porqué.
 -->
 
@@ -22,8 +24,36 @@ Cómo escribir este PR (std-git-repo-structure R12):
 ## 3. Secuencia de ejecución
 
 <!-- Cómo ocurre el flujo que este cambio crea o modifica, paso a paso: quién actúa, sobre qué y en qué orden.
-     Usa un diagrama mermaid (sequenceDiagram) y, debajo, una explicación en palabras de cada paso y de cada bifurcación (alt / else).
-     Si el cambio no crea ni modifica ningún flujo, escribe "No aplica" y el porqué. -->
+     Si el cambio no crea ni modifica ningún flujo, borra el diagrama y escribe "No aplica" y el porqué.
+     Reglas del diagrama (git-repo-structure R12):
+     - Conserva el bloque %%{init}%% tal como está: da el espacio para leerlo con el zoom de GitHub. No subas boxTextMargin.
+     - Cada título de alt / else en una sola línea, escrito como condición: "Si ...".
+     - Dentro de un alt, solo mensajes entre actores distintos, nunca de un actor a sí mismo.
+     - Cada etiqueta empieza con &nbsp;<br/> para quedar al ras de su flecha.
+     - Después de cada flecha dentro de una rama, y de la flecha que antecede a una rama, un espaciador: Note over A,B: &nbsp;
+     - Dibújalo localmente antes de publicar.
+     Debajo, una lista numerada: un punto por cada número del diagrama, en el mismo orden y en lenguaje natural. -->
+
+```mermaid
+%%{init: {"theme": "dark", "themeVariables": {"noteBkgColor": "transparent", "noteBorderColor": "transparent"}, "sequence": {"wrap": false, "diagramMarginX": 120, "diagramMarginY": 50, "actorMargin": 360, "width": 240, "height": 70, "boxMargin": 10, "boxTextMargin": 5, "noteMargin": 10, "messageMargin": 40}}}%%
+sequenceDiagram
+  autonumber
+  participant A as Actor que inicia
+  participant B as Actor que responde
+  A->>B: &nbsp;<br/>Qué pide
+  B->>A: &nbsp;<br/>Qué entrega
+  Note over A,B: &nbsp;
+  alt Si se cumple la condición
+    A->>B: &nbsp;<br/>Qué pasa en ese caso
+    Note over A,B: &nbsp;
+  else Si no se cumple
+    A->>B: &nbsp;<br/>Qué pasa en el otro caso
+    Note over A,B: &nbsp;
+  end
+```
+
+1. **Paso 1.** Qué pasa, en lenguaje natural.
+2. **Paso 2.** ...
 
 ## 4. Valor que aporta
 
@@ -56,7 +86,8 @@ Cómo escribir este PR (std-git-repo-structure R12):
 
 ## 10. Troubleshooting y rollback
 
-<!-- Qué podría fallar, cómo se nota, qué revisar primero y cómo se vuelve atrás. Los repos llaman por SHA: un cambio aquí no los afecta hasta que suban de versión. -->
+<!-- Qué podría fallar, cómo se nota, qué revisar primero y cómo se vuelve atrás.
+     Cita los códigos del catálogo de errores que el cambio puede producir (por ejemplo ERR-OIDC-001), o "No aplica" y el porqué. -->
 
 ## 11. Detalle técnico
 
@@ -70,9 +101,10 @@ Cómo escribir este PR (std-git-repo-structure R12):
 
 ## 13. Terminología
 
-<!-- Todo término técnico, sigla, archivo, parámetro, versión o permiso que aparezca en cualquier sección, incluido el Detalle técnico, explicado en una línea y en lenguaje natural: qué es y para qué sirve en este PR.
+<!-- Todo término técnico, sigla, archivo, parámetro, versión o permiso que aparezca en cualquier sección, incluido el Detalle técnico, explicado en una línea y en lenguaje natural.
+     Parte de las definiciones del mapa de terminología (terminologia/terminos.yml). Si un término no está en el mapa, súmalo al mapa en otro PR.
      Ejemplo: "actions: read: permiso para leer otras corridas de este repositorio; aquí, para descargar la huella del plan revisado". -->
 
-| Término | Qué significa en este PR |
-|---|---|
-| | |
+| Término | Qué es | En este PR |
+|---|---|---|
+| | | |
