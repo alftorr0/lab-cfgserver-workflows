@@ -6,7 +6,7 @@
 # Cómo encaja: lo llama cada repo en pull_request (opened, edited, synchronize y
 #              reopened), para que vuelva a correr al editar el cuerpo. Trae el
 #              script y la copia del mapa de este repo en job.workflow_sha, como
-#              report-error. No usa credenciales.
+#              report-error. No usa credenciales. Se omite en los PR de bots.
 # Referencias: git-repo-structure R12
 #              (https://github.com/alftorr0/platform-baselines/blob/main/git/git-repo-structure.md);
 #              mapa https://github.com/alftorr0/platform-baselines/blob/main/terminologia/terminos.yml.
@@ -22,6 +22,9 @@ permissions: {}
 jobs:
   terminologia:
     name: Terminología del PR
+    # Los PR de bots (Renovate, la App de sincronización) no usan la plantilla.
+    # Un job omitido cuenta como aprobado en un check obligatorio.
+    if: github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

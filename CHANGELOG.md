@@ -4,6 +4,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+## [2.2.1] - 08/12/2026
+
+### Corregido
+
+- 08/12/2026: `pr-terminology` se omite en los PR que abre un bot (Renovate o la App de sincronización), que no usan la plantilla y no tienen sección 13. Sin esto, el check obligatorio bloquearía esos PR; un job omitido cuenta como aprobado. [#56](https://github.com/alftorr0/lab-cfgserver-workflows/pull/56).
+
 ## [2.2.0] - 09/12/2026
 
 ### Agregado
