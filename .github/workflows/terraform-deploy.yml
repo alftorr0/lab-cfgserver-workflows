@@ -67,7 +67,7 @@ permissions: {}
 
 # Herramientas fijadas por versión y digest (R03). Renovate las actualiza por PR.
 env:
-  TERRAFORM_IMAGE: "hashicorp/terraform:1.14.2@sha256:eee2f7d5725bfcfd734dfc9fe5a3df4b58b00eb8cc874993458108d8943265cf"
+  TERRAFORM_IMAGE: "hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f"
 
 jobs:
   # Calcula el plan con el rol de solo lectura y lo guarda para el apply.
