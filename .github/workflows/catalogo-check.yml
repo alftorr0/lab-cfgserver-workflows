@@ -40,7 +40,7 @@ jobs:
       # Token de una hora, solo lectura y solo sobre platform-runbooks.
       - name: Pedir un token de lectura del catálogo
         id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RUNBOOKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.RUNBOOKS_APP_PRIVATE_KEY }}
@@ -104,7 +104,7 @@ jobs:
       # Token de una hora, solo lectura y solo sobre platform-baselines.
       - name: Pedir un token de lectura de las líneas base
         id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RUNBOOKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.RUNBOOKS_APP_PRIVATE_KEY }}
